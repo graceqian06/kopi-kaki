@@ -41,6 +41,7 @@ function OrderPage() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!selected) { toast.error("Pick a drink"); return; }
     const parsed = orderSchema.safeParse({ customer_name: name, drink, size, notes });
     if (!parsed.success) {
       toast.error(parsed.error.issues[0].message);
