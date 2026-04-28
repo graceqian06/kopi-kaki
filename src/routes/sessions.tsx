@@ -30,6 +30,19 @@ function SessionsPage() {
   const [handle, setHandle] = useState("");
   const [loading, setLoading] = useState(true);
 
+  // Restore saved name/handle so refresh preserves "Pending / Accepted" status
+  useEffect(() => {
+    try {
+      const savedName = localStorage.getItem("rc4_name") ?? "";
+      const savedHandle = localStorage.getItem("rc4_handle") ?? "";
+      if (savedName) setName(savedName);
+      if (savedHandle) setHandle(savedHandle);
+    } catch {}
+  }, []);
+
+  useEffect(() => { try { localStorage.setItem("rc4_name", name); } catch {} }, [name]);
+  useEffect(() => { try { localStorage.setItem("rc4_handle", handle); } catch {} }, [handle]);
+
   const load = async () => {
     const today = new Date().toISOString().slice(0, 10);
     const [s1, s2] = await Promise.all([
@@ -41,7 +54,12 @@ function SessionsPage() {
     setLoading(false);
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+    // Auto-refresh every 20s so users see admin confirmation without manual reload
+    const t = setInterval(load, 20000);
+    return () => clearInterval(t);
+  }, []);
 
   const normHandle = useMemo(() => handle.trim().replace(/^@/, "").toLowerCase(), [handle]);
 
@@ -143,6 +161,33 @@ function SessionsPage() {
           className="rounded-lg border border-input bg-background px-4 py-2.5 outline-none ring-ring/30 focus:ring-2"
         />
       </div>
+
+      {/* Your status — visible whenever a handle is entered/remembered */}
+      {normHandle && userSignupBySession.size > 0 && (
+        <div className="mt-4 rounded-2xl border border-border bg-card p-4">
+          <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Your requests</div>
+          <ul className="mt-2 space-y-1.5 text-sm">
+            {Array.from(userSignupBySession.values()).map((sg) => {
+              const sess = sessions.find((x) => x.id === sg.session_id);
+              return (
+                <li key={sg.id} className="flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    {sess ? `${sess.label.split(" - ")[0]} · ${new Date(sess.session_date).toLocaleDateString(undefined, { month: "short", day: "numeric" })}` : "Session"}
+                  </span>
+                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                    sg.status === "accepted" ? "bg-primary/15 text-primary" :
+                    sg.status === "rejected" ? "bg-destructive/15 text-destructive" :
+                    "bg-secondary text-secondary-foreground"
+                  }`}>
+                    {sg.status === "accepted" ? "Confirmed ✓" : sg.status === "rejected" ? "Not selected" : "Pending review"}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-2 text-xs text-muted-foreground">Updates automatically every 20s. Your handle is remembered on this device.</p>
+        </div>
+      )}
 
       {loading ? (
         <div className="mt-8 h-40 animate-pulse rounded-2xl bg-muted" />
