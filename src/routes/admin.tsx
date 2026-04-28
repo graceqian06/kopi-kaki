@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet, Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { Coffee, LogOut, ClipboardList, Users, ExternalLink, ShieldCheck, Home } from "lucide-react";
+import { Coffee, LogOut, ClipboardList, Users, ExternalLink, ShieldCheck, Home, Utensils } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 
 export const Route = createFileRoute("/admin")({
