@@ -162,6 +162,33 @@ function SessionsPage() {
         />
       </div>
 
+      {/* Your status — visible whenever a handle is entered/remembered */}
+      {normHandle && userSignupBySession.size > 0 && (
+        <div className="mt-4 rounded-2xl border border-border bg-card p-4">
+          <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Your requests</div>
+          <ul className="mt-2 space-y-1.5 text-sm">
+            {Array.from(userSignupBySession.values()).map((sg) => {
+              const sess = sessions.find((x) => x.id === sg.session_id);
+              return (
+                <li key={sg.id} className="flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    {sess ? `${sess.label.split(" - ")[0]} · ${new Date(sess.session_date).toLocaleDateString(undefined, { month: "short", day: "numeric" })}` : "Session"}
+                  </span>
+                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                    sg.status === "accepted" ? "bg-primary/15 text-primary" :
+                    sg.status === "rejected" ? "bg-destructive/15 text-destructive" :
+                    "bg-secondary text-secondary-foreground"
+                  }`}>
+                    {sg.status === "accepted" ? "Confirmed ✓" : sg.status === "rejected" ? "Not selected" : "Pending review"}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-2 text-xs text-muted-foreground">Updates automatically every 20s. Your handle is remembered on this device.</p>
+        </div>
+      )}
+
       {loading ? (
         <div className="mt-8 h-40 animate-pulse rounded-2xl bg-muted" />
       ) : grouped.length === 0 ? (
