@@ -188,16 +188,24 @@ function SessionsPage() {
                   <span>
                     {sess ? `${sess.label.split(" - ")[0]} · ${new Date(sess.session_date).toLocaleDateString(undefined, { month: "short", day: "numeric" })}` : "Session"}
                   </span>
-                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                    sg.status === "accepted" ? "bg-primary/15 text-primary" :
-                    sg.status === "rejected" ? "bg-destructive/15 text-destructive" :
-                    sg.status === "waitlisted" ? "bg-accent/30 text-foreground" :
-                    "bg-secondary text-secondary-foreground"
-                  }`}>
-                    {sg.status === "accepted" ? "Confirmed ✓" :
-                     sg.status === "rejected" ? "Not selected" :
-                     sg.status === "waitlisted" ? "Waitlisted" :
-                     "Pending review"}
+                  <span className="flex items-center gap-2">
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                      sg.status === "accepted" ? "bg-primary/15 text-primary" :
+                      sg.status === "rejected" ? "bg-destructive/15 text-destructive" :
+                      sg.status === "waitlisted" ? "bg-accent/30 text-foreground" :
+                      "bg-secondary text-secondary-foreground"
+                    }`}>
+                      {sg.status === "accepted" ? "Confirmed ✓" :
+                       sg.status === "rejected" ? "Not selected" :
+                       sg.status === "waitlisted" ? "Waitlisted" :
+                       "Pending review"}
+                    </span>
+                    <button
+                      onClick={() => unpoll(sg.id)}
+                      className="rounded-full border border-border px-2.5 py-0.5 text-xs font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive hover:border-destructive/40 transition-colors"
+                    >
+                      Unpoll
+                    </button>
                   </span>
                 </li>
               );
