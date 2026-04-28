@@ -147,13 +147,20 @@ function OrderRow({
   return (
     <div className={`rounded-2xl border p-4 sm:p-5 ${cancelRequested ? "border-destructive/40 bg-destructive/5" : "border-border bg-card"}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex-1 min-w-[200px]">
-          <div className="font-medium">
-            {order.customer_name} <span className="text-muted-foreground">— {order.drink} ({order.size})</span>
-          </div>
-          {order.notes && <div className="mt-0.5 text-sm italic text-muted-foreground">"{order.notes}"</div>}
-          <div className="mt-1 text-xs text-muted-foreground">
-            #{order.id.slice(0, 8)} · placed {new Date(order.created_at).toLocaleString()}
+        <div className="flex items-start gap-3 flex-1 min-w-[200px]">
+          {order.queue_number != null && (
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 font-display text-xl font-semibold text-primary tabular-nums">
+              {order.queue_number}
+            </div>
+          )}
+          <div className="min-w-0">
+            <div className="font-medium">
+              {order.customer_name} <span className="text-muted-foreground">— {order.drink} ({order.size})</span>
+            </div>
+            {order.notes && <div className="mt-0.5 text-sm italic text-muted-foreground">"{order.notes}"</div>}
+            <div className="mt-1 text-xs text-muted-foreground">
+              #{order.id.slice(0, 8)} · placed {new Date(order.created_at).toLocaleString()}
+            </div>
           </div>
         </div>
         <div className="flex items-center gap-2">
