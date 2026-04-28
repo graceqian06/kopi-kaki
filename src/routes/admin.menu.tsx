@@ -52,13 +52,43 @@ function MenuAdminPage() {
     load();
   };
 
+  // Persist a new ordering: renumber sort_order in steps of 10 and save changed rows
+  const persistOrder = async (ordered: Item[]) => {
+    const updates = ordered
+      .map((it, idx) => ({ it, newOrder: (idx + 1) * 10 }))
+      .filter(({ it, newOrder }) => it.sort_order !== newOrder);
+    if (updates.length === 0) return;
+    const renumbered = ordered.map((it, idx) => ({ ...it, sort_order: (idx + 1) * 10 }));
+    setItems(renumbered);
+    const results = await Promise.all(
+      updates.map(({ it, newOrder }) =>
+        supabase.from("menu_items").update({ sort_order: newOrder }).eq("id", it.id)
+      )
+    );
+    if (results.some((r) => r.error)) {
+      toast.error("Failed to save order");
+      load();
+    }
+  };
+
+  const moveTo = (fromIdx: number, toIdx: number) => {
+    if (fromIdx === toIdx || toIdx < 0 || toIdx >= items.length) return;
+    const next = [...items];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
+    persistOrder(next);
+  };
+
+  const dragIdx = useRef<number | null>(null);
+  const [overIdx, setOverIdx] = useState<number | null>(null);
+
   return (
     <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-3xl font-semibold">Menu</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Add, edit, or hide drinks. Hidden items disappear from the public menu.
+            Drag the grip handle (or use the arrow buttons) to reorder. Hidden items disappear from the public menu.
           </p>
         </div>
         <button
@@ -77,8 +107,32 @@ function MenuAdminPage() {
         </div>
       ) : (
         <div className="mt-6 space-y-3">
-          {items.map((item) => (
-            <ItemRow key={item.id} item={item} onUpdate={updateField} onDelete={remove} />
+          {items.map((item, idx) => (
+            <div
+              key={item.id}
+              onDragOver={(e) => { e.preventDefault(); if (overIdx !== idx) setOverIdx(idx); }}
+              onDrop={(e) => {
+                e.preventDefault();
+                const from = dragIdx.current;
+                dragIdx.current = null;
+                setOverIdx(null);
+                if (from === null) return;
+                moveTo(from, idx);
+              }}
+              className={overIdx === idx && dragIdx.current !== null && dragIdx.current !== idx ? "rounded-2xl ring-2 ring-primary" : ""}
+            >
+              <ItemRow
+                item={item}
+                isFirst={idx === 0}
+                isLast={idx === items.length - 1}
+                onUpdate={updateField}
+                onDelete={remove}
+                onMoveUp={() => moveTo(idx, idx - 1)}
+                onMoveDown={() => moveTo(idx, idx + 1)}
+                onDragStart={() => { dragIdx.current = idx; }}
+                onDragEnd={() => { dragIdx.current = null; setOverIdx(null); }}
+              />
+            </div>
           ))}
         </div>
       )}
@@ -95,10 +149,16 @@ function MenuAdminPage() {
   );
 }
 
-function ItemRow({ item, onUpdate, onDelete }: {
+function ItemRow({ item, isFirst, isLast, onUpdate, onDelete, onMoveUp, onMoveDown, onDragStart, onDragEnd }: {
   item: Item;
+  isFirst: boolean;
+  isLast: boolean;
   onUpdate: (item: Item, patch: Partial<Item>) => void;
   onDelete: (item: Item) => void;
+  onMoveUp: () => void;
+  onMoveDown: () => void;
+  onDragStart: () => void;
+  onDragEnd: () => void;
 }) {
   const [name, setName] = useState(item.name);
   const [desc, setDesc] = useState(item.description);
