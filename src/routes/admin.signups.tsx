@@ -170,6 +170,18 @@ function SignupsPage() {
                       <div className={`mt-2 text-sm font-medium ${full ? "text-destructive" : "text-primary"}`}>
                         {used} / {s.max_capacity} confirmed
                       </div>
+                      <label className="mt-3 block text-xs font-medium uppercase tracking-wider text-muted-foreground">Max capacity</label>
+                      <input
+                        type="number"
+                        min={Math.max(1, used)}
+                        max={50}
+                        defaultValue={s.max_capacity}
+                        onBlur={(e) => {
+                          const v = Number(e.target.value);
+                          if (v !== s.max_capacity) updateCapacity(s, v);
+                        }}
+                        className="mt-1 w-full rounded-lg border border-input bg-background px-3 py-1.5 text-sm"
+                      />
                       <div className="mt-3 flex flex-wrap items-center gap-2">
                         <button
                           onClick={() => togglePublished(s)}
