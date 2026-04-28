@@ -67,31 +67,119 @@ function SignupsPage() {
     load();
   };
 
+  const togglePublished = async (s: Session) => {
+    const { error } = await supabase.from("sessions").update({ published: !s.published }).eq("id", s.id);
+    if (error) { toast.error(error.message); return; }
+    toast.success(!s.published ? "Published — visible to customers" : "Unpublished");
+    load();
+  };
+
+  const deleteSession = async (s: Session) => {
+    if (!confirm(`Delete "${s.label}"? Any signups for this slot will also be removed.`)) return;
+    await supabase.from("session_signups").delete().eq("session_id", s.id);
+    const { error } = await supabase.from("sessions").delete().eq("id", s.id);
+    if (error) { toast.error(error.message); return; }
+    toast.success("Session deleted");
+    load();
+  };
+
+  const createWeek = async (mondayISO: string) => {
+    const monday = new Date(mondayISO + "T00:00:00");
+    if (isNaN(monday.getTime())) { toast.error("Invalid date"); return; }
+    const { year, week } = isoYearWeek(monday);
+    const slots = [
+      { label: "Monday 8:00 – 8:30 PM", time: "8:00–8:30 PM" },
+      { label: "Monday 8:30 – 9:00 PM", time: "8:30–9:00 PM" },
+      { label: "Monday 9:00 – 9:30 PM", time: "9:00–9:30 PM" },
+    ];
+    const rows = slots.map((s) => ({
+      label: s.label,
+      session_date: mondayISO,
+      year,
+      week_number: week,
+      max_capacity: 6,
+      published: false,
+    }));
+    const { error } = await supabase.from("sessions").insert(rows);
+    if (error) { toast.error(error.message); return; }
+    toast.success(`Week ${week} created — publish when ready`);
+    load();
+  };
+
+  // Group sessions by week for display
+  const sessionWeeks = useMemo(() => {
+    const g = new Map<string, { year: number; week: number; date: string; sessions: Session[] }>();
+    for (const s of sessions) {
+      const key = `${s.year}-${s.week_number}`;
+      if (!g.has(key)) g.set(key, { year: s.year, week: s.week_number, date: s.session_date, sessions: [] });
+      g.get(key)!.sessions.push(s);
+    }
+    return Array.from(g.values()).sort((a, b) => a.date.localeCompare(b.date));
+  }, [sessions]);
+
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-      <div className="flex items-end justify-between">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-3xl font-semibold">Sessions & signups</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Confirm, reject, add walk-ins, or move people between sessions.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Create a week, publish when ready, and manage signups.</p>
         </div>
         <button onClick={() => setAdding(true)} className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90">
           <Plus className="h-4 w-4" /> Add walk-in
         </button>
       </div>
 
-      {/* Session capacity overview */}
-      <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {sessions.map((s) => {
-          const used = counts.get(s.id) ?? 0;
-          const full = used >= s.max_capacity;
+      <CreateWeekCard onCreate={createWeek} />
+
+      {/* Sessions grouped by week */}
+      <div className="mt-6 space-y-6">
+        {sessionWeeks.length === 0 && (
+          <div className="rounded-2xl border border-dashed border-border bg-card/50 p-8 text-center text-sm text-muted-foreground">
+            No sessions yet. Use "Create week" above to generate Monday's three slots.
+          </div>
+        )}
+        {sessionWeeks.map((wk) => {
+          const allPublished = wk.sessions.every((s) => s.published);
           return (
-            <div key={s.id} className="rounded-2xl border border-border bg-card p-4">
-              <div className="font-medium">{s.label}</div>
-              <div className="text-sm text-muted-foreground">{s.session_date} · Week {s.week_number}</div>
-              <div className={`mt-2 text-sm font-medium ${full ? "text-destructive" : "text-primary"}`}>
-                {used} / {s.max_capacity} confirmed
+            <section key={`${wk.year}-${wk.week}`}>
+              <div className="mb-2 flex items-center justify-between">
+                <h2 className="text-lg font-semibold">
+                  Week {wk.week} <span className="font-normal text-muted-foreground">· {new Date(wk.date).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}</span>
+                </h2>
+                <span className={`rounded-full px-3 py-1 text-xs font-medium ${allPublished ? "bg-primary/15 text-primary" : "bg-secondary text-secondary-foreground"}`}>
+                  {allPublished ? "Published" : "Draft"}
+                </span>
               </div>
-            </div>
+              <div className="grid gap-3 sm:grid-cols-3">
+                {wk.sessions.map((s) => {
+                  const used = counts.get(s.id) ?? 0;
+                  const full = used >= s.max_capacity;
+                  return (
+                    <div key={s.id} className="rounded-2xl border border-border bg-card p-4">
+                      <div className="font-medium">{s.label.replace(/^Monday\s*/, "")}</div>
+                      <div className={`mt-2 text-sm font-medium ${full ? "text-destructive" : "text-primary"}`}>
+                        {used} / {s.max_capacity} confirmed
+                      </div>
+                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                        <button
+                          onClick={() => togglePublished(s)}
+                          className={`flex-1 rounded-full px-3 py-1.5 text-xs font-medium ${s.published ? "bg-primary text-primary-foreground" : "border border-border hover:bg-secondary"}`}
+                        >
+                          {s.published ? "Published" : "Publish"}
+                        </button>
+                        <button
+                          onClick={() => deleteSession(s)}
+                          className="rounded-full border border-border p-1.5 text-destructive hover:bg-destructive/10"
+                          title="Delete slot"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
           );
         })}
       </div>
