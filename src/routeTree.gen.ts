@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as StatusRouteImport } from './routes/status'
 import { Route as SessionsRouteImport } from './routes/sessions'
 import { Route as OrderRouteImport } from './routes/order'
+import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as OrderConfirmedRouteImport } from './routes/order.confirmed'
@@ -29,6 +30,11 @@ const SessionsRoute = SessionsRouteImport.update({
 const OrderRoute = OrderRouteImport.update({
   id: '/order',
   path: '/order',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminRoute = AdminRouteImport.update({
@@ -50,6 +56,7 @@ const OrderConfirmedRoute = OrderConfirmedRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/auth': typeof AuthRoute
   '/order': typeof OrderRouteWithChildren
   '/sessions': typeof SessionsRoute
   '/status': typeof StatusRoute
@@ -58,6 +65,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/auth': typeof AuthRoute
   '/order': typeof OrderRouteWithChildren
   '/sessions': typeof SessionsRoute
   '/status': typeof StatusRoute
@@ -67,6 +75,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/auth': typeof AuthRoute
   '/order': typeof OrderRouteWithChildren
   '/sessions': typeof SessionsRoute
   '/status': typeof StatusRoute
@@ -77,16 +86,25 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/auth'
     | '/order'
     | '/sessions'
     | '/status'
     | '/order/confirmed'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin' | '/order' | '/sessions' | '/status' | '/order/confirmed'
+  to:
+    | '/'
+    | '/admin'
+    | '/auth'
+    | '/order'
+    | '/sessions'
+    | '/status'
+    | '/order/confirmed'
   id:
     | '__root__'
     | '/'
     | '/admin'
+    | '/auth'
     | '/order'
     | '/sessions'
     | '/status'
@@ -96,6 +114,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
+  AuthRoute: typeof AuthRoute
   OrderRoute: typeof OrderRouteWithChildren
   SessionsRoute: typeof SessionsRoute
   StatusRoute: typeof StatusRoute
@@ -122,6 +141,13 @@ declare module '@tanstack/react-router' {
       path: '/order'
       fullPath: '/order'
       preLoaderRoute: typeof OrderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin': {
@@ -161,6 +187,7 @@ const OrderRouteWithChildren = OrderRoute._addFileChildren(OrderRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
+  AuthRoute: AuthRoute,
   OrderRoute: OrderRouteWithChildren,
   SessionsRoute: SessionsRoute,
   StatusRoute: StatusRoute,
