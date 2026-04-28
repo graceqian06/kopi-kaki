@@ -11,7 +11,7 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute("/order")({
   validateSearch: searchSchema,
-  head: () => ({ meta: [{ title: "Order — Hearth & Bean" }] }),
+  head: () => ({ meta: [{ title: "Order — RC4 Coffee Academy" }] }),
   component: OrderPage,
 });
 
