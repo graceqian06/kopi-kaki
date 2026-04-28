@@ -145,6 +145,10 @@ function SessionsPage() {
 
       {loading ? (
         <div className="mt-8 h-40 animate-pulse rounded-2xl bg-muted" />
+      ) : grouped.length === 0 ? (
+        <div className="mt-10 rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center text-muted-foreground">
+          No sessions open right now. Check back soon — we release the week's slots on Sunday evenings.
+        </div>
       ) : (
         <div className="mt-10 space-y-10">
           {grouped.map((wk) => (
