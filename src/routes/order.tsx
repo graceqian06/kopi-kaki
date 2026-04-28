@@ -33,9 +33,9 @@ function OrderPage() {
   const [submitting, setSubmitting] = useState(false);
 
   // Default selection once menu loads
-  if (!drink && drinks.length > 0) {
-    setDrink(drinks[0].id);
-  }
+  useEffect(() => {
+    if (!drink && drinks.length > 0) setDrink(drinks[0].id);
+  }, [drinks, drink]);
 
   const selected = drinks.find((d) => d.id === drink) ?? drinks[0];
 
