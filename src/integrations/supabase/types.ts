@@ -200,6 +200,7 @@ export type Database = {
           max_capacity: number
           published: boolean
           session_date: string
+          special_drink: string
           week_number: number
           year: number
         }
@@ -210,6 +211,7 @@ export type Database = {
           max_capacity?: number
           published?: boolean
           session_date: string
+          special_drink?: string
           week_number: number
           year: number
         }
@@ -220,6 +222,7 @@ export type Database = {
           max_capacity?: number
           published?: boolean
           session_date?: string
+          special_drink?: string
           week_number?: number
           year?: number
         }
