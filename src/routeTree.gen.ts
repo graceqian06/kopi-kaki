@@ -17,6 +17,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as OrderConfirmedRouteImport } from './routes/order.confirmed'
+import { Route as AdminTeamRouteImport } from './routes/admin.team'
 import { Route as AdminSignupsRouteImport } from './routes/admin.signups'
 
 const StatusRoute = StatusRouteImport.update({
@@ -59,6 +60,11 @@ const OrderConfirmedRoute = OrderConfirmedRouteImport.update({
   path: '/confirmed',
   getParentRoute: () => OrderRoute,
 } as any)
+const AdminTeamRoute = AdminTeamRouteImport.update({
+  id: '/team',
+  path: '/team',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminSignupsRoute = AdminSignupsRouteImport.update({
   id: '/signups',
   path: '/signups',
@@ -73,6 +79,7 @@ export interface FileRoutesByFullPath {
   '/sessions': typeof SessionsRoute
   '/status': typeof StatusRoute
   '/admin/signups': typeof AdminSignupsRoute
+  '/admin/team': typeof AdminTeamRoute
   '/order/confirmed': typeof OrderConfirmedRoute
   '/admin/': typeof AdminIndexRoute
 }
@@ -83,6 +90,7 @@ export interface FileRoutesByTo {
   '/sessions': typeof SessionsRoute
   '/status': typeof StatusRoute
   '/admin/signups': typeof AdminSignupsRoute
+  '/admin/team': typeof AdminTeamRoute
   '/order/confirmed': typeof OrderConfirmedRoute
   '/admin': typeof AdminIndexRoute
 }
@@ -95,6 +103,7 @@ export interface FileRoutesById {
   '/sessions': typeof SessionsRoute
   '/status': typeof StatusRoute
   '/admin/signups': typeof AdminSignupsRoute
+  '/admin/team': typeof AdminTeamRoute
   '/order/confirmed': typeof OrderConfirmedRoute
   '/admin/': typeof AdminIndexRoute
 }
@@ -108,6 +117,7 @@ export interface FileRouteTypes {
     | '/sessions'
     | '/status'
     | '/admin/signups'
+    | '/admin/team'
     | '/order/confirmed'
     | '/admin/'
   fileRoutesByTo: FileRoutesByTo
@@ -118,6 +128,7 @@ export interface FileRouteTypes {
     | '/sessions'
     | '/status'
     | '/admin/signups'
+    | '/admin/team'
     | '/order/confirmed'
     | '/admin'
   id:
@@ -129,6 +140,7 @@ export interface FileRouteTypes {
     | '/sessions'
     | '/status'
     | '/admin/signups'
+    | '/admin/team'
     | '/order/confirmed'
     | '/admin/'
   fileRoutesById: FileRoutesById
@@ -200,6 +212,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrderConfirmedRouteImport
       parentRoute: typeof OrderRoute
     }
+    '/admin/team': {
+      id: '/admin/team'
+      path: '/team'
+      fullPath: '/admin/team'
+      preLoaderRoute: typeof AdminTeamRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/signups': {
       id: '/admin/signups'
       path: '/signups'
@@ -212,11 +231,13 @@ declare module '@tanstack/react-router' {
 
 interface AdminRouteChildren {
   AdminSignupsRoute: typeof AdminSignupsRoute
+  AdminTeamRoute: typeof AdminTeamRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminSignupsRoute: AdminSignupsRoute,
+  AdminTeamRoute: AdminTeamRoute,
   AdminIndexRoute: AdminIndexRoute,
 }
 
