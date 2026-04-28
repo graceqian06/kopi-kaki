@@ -30,6 +30,19 @@ function SessionsPage() {
   const [handle, setHandle] = useState("");
   const [loading, setLoading] = useState(true);
 
+  // Restore saved name/handle so refresh preserves "Pending / Accepted" status
+  useEffect(() => {
+    try {
+      const savedName = localStorage.getItem("rc4_name") ?? "";
+      const savedHandle = localStorage.getItem("rc4_handle") ?? "";
+      if (savedName) setName(savedName);
+      if (savedHandle) setHandle(savedHandle);
+    } catch {}
+  }, []);
+
+  useEffect(() => { try { localStorage.setItem("rc4_name", name); } catch {} }, [name]);
+  useEffect(() => { try { localStorage.setItem("rc4_handle", handle); } catch {} }, [handle]);
+
   const load = async () => {
     const today = new Date().toISOString().slice(0, 10);
     const [s1, s2] = await Promise.all([
