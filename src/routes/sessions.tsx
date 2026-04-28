@@ -54,7 +54,12 @@ function SessionsPage() {
     setLoading(false);
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+    // Auto-refresh every 20s so users see admin confirmation without manual reload
+    const t = setInterval(load, 20000);
+    return () => clearInterval(t);
+  }, []);
 
   const normHandle = useMemo(() => handle.trim().replace(/^@/, "").toLowerCase(), [handle]);
 
