@@ -136,7 +136,7 @@ function OrderPage() {
           disabled={submitting}
           className="w-full rounded-full bg-primary py-3 font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
         >
-          {submitting ? "Placing order..." : `Order ${selected.name} ($${selected.price.toFixed(2)})`}
+          {submitting ? "Placing order..." : selected ? `Order ${selected.name} ($${selected.price.toFixed(2)})` : "Order"}
         </button>
       </form>
     </main>
