@@ -33,7 +33,7 @@ function SessionsPage() {
   const load = async () => {
     const today = new Date().toISOString().slice(0, 10);
     const [s1, s2] = await Promise.all([
-      supabase.from("sessions").select("*").gte("session_date", today).order("session_date"),
+      supabase.from("sessions").select("*").eq("published", true).gte("session_date", today).order("session_date"),
       supabase.from("session_signups").select("id,session_id,telegram_handle,status,sessions(week_number,year)"),
     ]);
     setSessions((s1.data ?? []) as Session[]);
