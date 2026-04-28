@@ -83,26 +83,36 @@ function SignupsPage() {
     load();
   };
 
-  const createWeek = async (mondayISO: string) => {
+  const createWeek = async (mondayISO: string, capacities: [number, number, number]) => {
     const monday = new Date(mondayISO + "T00:00:00");
     if (isNaN(monday.getTime())) { toast.error("Invalid date"); return; }
     const { year, week } = isoYearWeek(monday);
     const slots = [
-      { label: "Monday 8:00 – 8:30 PM", time: "8:00–8:30 PM" },
-      { label: "Monday 8:30 – 9:00 PM", time: "8:30–9:00 PM" },
-      { label: "Monday 9:00 – 9:30 PM", time: "9:00–9:30 PM" },
+      { label: "Monday 8:00 – 8:30 PM", cap: capacities[0] },
+      { label: "Monday 8:30 – 9:00 PM", cap: capacities[1] },
+      { label: "Monday 9:00 – 9:30 PM", cap: capacities[2] },
     ];
     const rows = slots.map((s) => ({
       label: s.label,
       session_date: mondayISO,
       year,
       week_number: week,
-      max_capacity: 6,
+      max_capacity: Math.max(1, Math.min(50, Math.floor(s.cap) || 6)),
       published: false,
     }));
     const { error } = await supabase.from("sessions").insert(rows);
     if (error) { toast.error(error.message); return; }
     toast.success(`Week ${week} created — publish when ready`);
+    load();
+  };
+
+  const updateCapacity = async (s: Session, newCap: number) => {
+    const cap = Math.max(1, Math.min(50, Math.floor(newCap)));
+    const used = counts.get(s.id) ?? 0;
+    if (cap < used) { toast.error(`Can't set below ${used} (already confirmed)`); return; }
+    const { error } = await supabase.from("sessions").update({ max_capacity: cap }).eq("id", s.id);
+    if (error) { toast.error(error.message); return; }
+    toast.success("Capacity updated");
     load();
   };
 
