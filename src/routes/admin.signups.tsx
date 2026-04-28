@@ -46,7 +46,15 @@ function SignupsPage() {
     setSignups((s.data ?? []) as unknown as Signup[]);
     setSessions((sess.data ?? []) as Session[]);
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+    const channel = supabase
+      .channel("admin-signups")
+      .on("postgres_changes", { event: "*", schema: "public", table: "session_signups" }, () => load())
+      .on("postgres_changes", { event: "*", schema: "public", table: "sessions" }, () => load())
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, []);
 
   const counts = useMemo(() => {
     const m = new Map<string, number>();

@@ -56,9 +56,13 @@ function SessionsPage() {
 
   useEffect(() => {
     load();
-    // Auto-refresh every 20s so users see admin confirmation without manual reload
-    const t = setInterval(load, 20000);
-    return () => clearInterval(t);
+    // Realtime: refresh whenever sessions or signups change anywhere
+    const channel = supabase
+      .channel("sessions-public")
+      .on("postgres_changes", { event: "*", schema: "public", table: "session_signups" }, () => load())
+      .on("postgres_changes", { event: "*", schema: "public", table: "sessions" }, () => load())
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
   }, []);
 
   const normHandle = useMemo(() => handle.trim().replace(/^@/, "").toLowerCase(), [handle]);
@@ -211,7 +215,7 @@ function SessionsPage() {
               );
             })}
           </ul>
-          <p className="mt-2 text-xs text-muted-foreground">Updates automatically every 20s. Your handle is remembered on this device.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Updates live as soon as anything changes. Your handle is remembered on this device.</p>
         </div>
       )}
 
