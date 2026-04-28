@@ -38,7 +38,8 @@ export const Route = createFileRoute("/")({
 
 function MenuPage() {
   const [content, setContent] = useState<SiteContent>(FALLBACK);
-  const { items: drinks } = useMenuItems();
+  const menuResult = useMenuItems();
+  const drinks = menuResult?.items ?? [];
 
   useEffect(() => {
     supabase
