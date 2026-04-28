@@ -109,20 +109,28 @@ function SessionsPage() {
       toast.error("You already requested this session.");
       return;
     }
-    const { error } = await supabase.from("session_signups").insert({
+    const { data, error } = await supabase.from("session_signups").insert({
       session_id: session.id,
       name: parsed.data.name,
       telegram_handle: "@" + cleanHandle,
-    });
+    }).select("status").single();
     if (error) {
       if (error.code === "23505") {
-        toast.error("This Telegram handle already has a request for this session.");
+        toast.error("You already have a request for this session.");
+      } else if (error.message?.includes("already signed up for another slot")) {
+        toast.error("You've already signed up for another slot this week.");
       } else {
-        toast.error("Could not sign up.");
+        toast.error(error.message || "Could not sign up.");
       }
       return;
     }
-    toast.success("Signup submitted! Awaiting admin confirmation.");
+    if (data?.status === "accepted") {
+      toast.success("Confirmed! Your seat is reserved 🎉");
+    } else if (data?.status === "waitlisted") {
+      toast.success("You're on the waitlist — we'll let you know if a seat opens.");
+    } else {
+      toast.success("Signup submitted!");
+    }
     load();
   };
 
