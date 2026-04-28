@@ -154,14 +154,21 @@ function SessionsPage() {
         <div className="mt-10 space-y-10">
           {grouped.map((wk) => (
             <section key={`${wk.year}-${wk.week}`}>
-              <h2 className="mb-4 flex items-center gap-2 text-2xl font-semibold">
-                Week {wk.week}
-                {lockedWeeks.has(`${wk.year}-${wk.week}`) && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-3 py-1 text-xs font-medium text-destructive">
-                    <Lock className="h-3 w-3" /> Locked for you
-                  </span>
+              <div className="mb-4">
+                <h2 className="flex items-center gap-2 text-2xl font-semibold">
+                  Week {wk.week}
+                  {lockedWeeks.has(`${wk.year}-${wk.week}`) && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-3 py-1 text-xs font-medium text-destructive">
+                      <Lock className="h-3 w-3" /> Locked for you
+                    </span>
+                  )}
+                </h2>
+                {wk.special && (
+                  <p className="mt-1 text-base text-primary">
+                    Featuring <span className="font-medium">{wk.special}</span>
+                  </p>
                 )}
-              </h2>
+              </div>
               <div className="grid gap-4 sm:grid-cols-3">
                 {wk.sessions.map((s) => {
                   const taken = acceptedCount.get(s.id) ?? 0;
