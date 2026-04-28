@@ -96,7 +96,14 @@ function SessionsPage() {
       name: parsed.data.name,
       telegram_handle: "@" + cleanHandle,
     });
-    if (error) { toast.error("Could not sign up."); return; }
+    if (error) {
+      if (error.code === "23505") {
+        toast.error("This Telegram handle already has a request for this session.");
+      } else {
+        toast.error("Could not sign up.");
+      }
+      return;
+    }
     toast.success("Signup submitted! Awaiting admin confirmation.");
     load();
   };
