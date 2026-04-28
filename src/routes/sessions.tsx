@@ -15,7 +15,7 @@ export const Route = createFileRoute("/sessions")({
   component: SessionsPage,
 });
 
-type Session = { id: string; label: string; session_date: string; week_number: number; year: number; max_capacity: number };
+type Session = { id: string; label: string; session_date: string; week_number: number; year: number; max_capacity: number; special_drink: string };
 type Signup = { id: string; session_id: string; telegram_handle: string; status: string; sessions: { week_number: number; year: number } | null };
 
 const signupSchema = z.object({
@@ -110,12 +110,13 @@ function SessionsPage() {
 
   // Group sessions by week
   const grouped = useMemo(() => {
-    const g = new Map<string, { year: number; week: number; sessions: Session[] }>();
+    const g = new Map<string, { year: number; week: number; special: string; sessions: Session[] }>();
     for (const s of sessions) {
       const key = `${s.year}-${s.week_number}`;
-      if (!g.has(key)) g.set(key, { year: s.year, week: s.week_number, sessions: [] });
+      if (!g.has(key)) g.set(key, { year: s.year, week: s.week_number, special: s.special_drink ?? "", sessions: [] });
       g.get(key)!.sessions.push(s);
     }
+    for (const v of g.values()) v.sessions.sort((a, b) => a.label.localeCompare(b.label));
     return Array.from(g.values());
   }, [sessions]);
 
@@ -153,14 +154,21 @@ function SessionsPage() {
         <div className="mt-10 space-y-10">
           {grouped.map((wk) => (
             <section key={`${wk.year}-${wk.week}`}>
-              <h2 className="mb-4 flex items-center gap-2 text-2xl font-semibold">
-                Week {wk.week}
-                {lockedWeeks.has(`${wk.year}-${wk.week}`) && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-3 py-1 text-xs font-medium text-destructive">
-                    <Lock className="h-3 w-3" /> Locked for you
-                  </span>
+              <div className="mb-4">
+                <h2 className="flex items-center gap-2 text-2xl font-semibold">
+                  Week {wk.week}
+                  {lockedWeeks.has(`${wk.year}-${wk.week}`) && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-3 py-1 text-xs font-medium text-destructive">
+                      <Lock className="h-3 w-3" /> Locked for you
+                    </span>
+                  )}
+                </h2>
+                {wk.special && (
+                  <p className="mt-1 text-base text-primary">
+                    Featuring <span className="font-medium">{wk.special}</span>
+                  </p>
                 )}
-              </h2>
+              </div>
               <div className="grid gap-4 sm:grid-cols-3">
                 {wk.sessions.map((s) => {
                   const taken = acceptedCount.get(s.id) ?? 0;
