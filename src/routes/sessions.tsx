@@ -251,7 +251,7 @@ function SessionsPage() {
                       </div>
                       <button
                         onClick={() => join(s)}
-                        disabled={locked || full || !!userStatus}
+                        disabled={locked || !!userStatus}
                         className="mt-4 rounded-full bg-primary py-2.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {userStatus === "accepted" ? "Accepted ✓" :
