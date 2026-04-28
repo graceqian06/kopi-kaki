@@ -14,7 +14,101 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      orders: {
+        Row: {
+          created_at: string
+          customer_name: string
+          drink: string
+          id: string
+          notes: string | null
+          size: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          customer_name: string
+          drink: string
+          id?: string
+          notes?: string | null
+          size: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          customer_name?: string
+          drink?: string
+          id?: string
+          notes?: string | null
+          size?: string
+          status?: string
+        }
+        Relationships: []
+      }
+      session_signups: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          session_id: string
+          status: string
+          telegram_handle: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          session_id: string
+          status?: string
+          telegram_handle: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          session_id?: string
+          status?: string
+          telegram_handle?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "session_signups_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sessions: {
+        Row: {
+          created_at: string
+          id: string
+          label: string
+          max_capacity: number
+          session_date: string
+          week_number: number
+          year: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          label: string
+          max_capacity?: number
+          session_date: string
+          week_number: number
+          year: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          label?: string
+          max_capacity?: number
+          session_date?: string
+          week_number?: number
+          year?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
