@@ -1,20 +1,12 @@
 import { createFileRoute, Outlet, Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { Coffee, LogOut, ClipboardList, Users, ExternalLink } from "lucide-react";
-import { AuthProvider, useAuth } from "@/hooks/useAuth";
+import { useAuth } from "@/hooks/useAuth";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({ meta: [{ title: "Admin — Hearth & Bean" }] }),
-  component: AdminLayout,
+  component: AdminGate,
 });
-
-function AdminLayout() {
-  return (
-    <AuthProvider>
-      <AdminGate />
-    </AuthProvider>
-  );
-}
 
 function AdminGate() {
   const { session, isAdmin, loading, signOut, user } = useAuth();
