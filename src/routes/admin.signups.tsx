@@ -325,3 +325,46 @@ function StatusBadge({ status }: { status: string }) {
     : "bg-secondary text-secondary-foreground";
   return <span className={`rounded-full px-3 py-1 text-xs font-medium capitalize ${cls}`}>{status}</span>;
 }
+
+function CreateWeekCard({ onCreate }: { onCreate: (mondayISO: string) => void }) {
+  const [date, setDate] = useState(nextMondayISO());
+  return (
+    <div className="mt-6 flex flex-wrap items-end gap-3 rounded-2xl border border-border bg-card p-4">
+      <div className="flex-1 min-w-[200px]">
+        <label className="mb-1 block text-xs font-medium uppercase tracking-wider text-muted-foreground">Monday date</label>
+        <input
+          type="date"
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+          className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
+        />
+      </div>
+      <button
+        onClick={() => onCreate(date)}
+        className="rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
+      >
+        Create week (3 slots)
+      </button>
+      <p className="basis-full text-xs text-muted-foreground">
+        Generates the three Monday slots: 8:00–8:30 PM, 8:30–9:00 PM, 9:00–9:30 PM. They start as draft — publish each one to make it visible to customers.
+      </p>
+    </div>
+  );
+}
+
+function nextMondayISO(): string {
+  const d = new Date();
+  const day = d.getDay(); // 0 Sun .. 6 Sat
+  const diff = (8 - day) % 7 || 7; // days until next Monday (never today)
+  d.setDate(d.getDate() + diff);
+  return d.toISOString().slice(0, 10);
+}
+
+function isoYearWeek(date: Date): { year: number; week: number } {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const dayNum = (d.getUTCDay() + 6) % 7;
+  d.setUTCDate(d.getUTCDate() - dayNum + 3);
+  const firstThursday = new Date(Date.UTC(d.getUTCFullYear(), 0, 4));
+  const week = 1 + Math.round(((d.valueOf() - firstThursday.valueOf()) / 86400000 - 3 + ((firstThursday.getUTCDay() + 6) % 7)) / 7);
+  return { year: d.getUTCFullYear(), week };
+}
