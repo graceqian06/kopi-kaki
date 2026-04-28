@@ -165,6 +165,7 @@ export type Database = {
           id: string
           label: string
           max_capacity: number
+          published: boolean
           session_date: string
           week_number: number
           year: number
@@ -174,6 +175,7 @@ export type Database = {
           id?: string
           label: string
           max_capacity?: number
+          published?: boolean
           session_date: string
           week_number: number
           year: number
@@ -183,6 +185,7 @@ export type Database = {
           id?: string
           label?: string
           max_capacity?: number
+          published?: boolean
           session_date?: string
           week_number?: number
           year?: number
