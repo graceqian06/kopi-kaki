@@ -1,8 +1,37 @@
-export const DRINKS = [
-  { id: "latte", name: "Latte", price: 5.0, desc: "Silky steamed milk over a double shot of espresso." },
-  { id: "americano", name: "Americano", price: 4.0, desc: "Espresso lengthened with hot water. Bold and clean." },
-  { id: "matcha-latte", name: "Matcha Latte", price: 5.5, desc: "Ceremonial-grade matcha whisked with oat milk." },
-  { id: "mocha", name: "Mocha", price: 5.5, desc: "Espresso, dark chocolate, and steamed milk." },
-] as const;
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 
-export type DrinkId = (typeof DRINKS)[number]["id"];
+export type MenuItem = {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  available: boolean;
+  sort_order: number;
+};
+
+/**
+ * Public hook: returns AVAILABLE menu items only, sorted by sort_order.
+ * Hidden items are filtered server-side by RLS for non-admins.
+ */
+export function useMenuItems() {
+  const [items, setItems] = useState<MenuItem[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let mounted = true;
+    supabase
+      .from("menu_items")
+      .select("id,name,description,price,available,sort_order")
+      .eq("available", true)
+      .order("sort_order", { ascending: true })
+      .then(({ data }) => {
+        if (!mounted) return;
+        setItems(((data ?? []) as MenuItem[]).map((d) => ({ ...d, price: Number(d.price) })));
+        setLoading(false);
+      });
+    return () => { mounted = false; };
+  }, []);
+
+  return { items, loading };
+}
