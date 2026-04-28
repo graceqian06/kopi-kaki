@@ -57,10 +57,12 @@ function RootComponent() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const hideHeader = path.startsWith("/admin") || path.startsWith("/auth");
   return (
-    <div className="min-h-screen bg-background">
-      {!hideHeader && <Header />}
-      <Outlet />
-      <Toaster position="top-center" richColors />
-    </div>
+    <AuthProvider>
+      <div className="min-h-screen bg-background">
+        {!hideHeader && <Header />}
+        <Outlet />
+        <Toaster position="top-center" richColors />
+      </div>
+    </AuthProvider>
   );
 }
