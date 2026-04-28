@@ -46,9 +46,14 @@ function ConfirmedPage() {
         <p className="mt-8 text-muted-foreground">Order not found.</p>
       )}
 
-      <Link to="/" className="mt-8 inline-block rounded-full border border-border px-6 py-2.5 text-sm font-medium hover:bg-secondary">
-        Back to menu
-      </Link>
+      <div className="mt-8 flex flex-wrap justify-center gap-3">
+        <Link to="/status" search={{ q: id.slice(0, 8) }} className="rounded-full bg-primary px-6 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90">
+          Track order
+        </Link>
+        <Link to="/" className="rounded-full border border-border px-6 py-2.5 text-sm font-medium hover:bg-secondary">
+          Back to menu
+        </Link>
+      </div>
     </main>
   );
 }

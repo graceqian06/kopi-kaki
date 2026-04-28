@@ -12,6 +12,7 @@ export function Header() {
         <nav className="flex items-center gap-1 text-sm sm:gap-2">
           <NavLink to="/">Menu</NavLink>
           <NavLink to="/sessions">Sessions</NavLink>
+          <NavLink to="/status">Status</NavLink>
           <NavLink to="/admin">Admin</NavLink>
         </nav>
       </div>
