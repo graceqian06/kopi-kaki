@@ -24,6 +24,7 @@ type Order = {
   cancellation_requested: boolean;
   cancellation_requested_at: string | null;
   cancelled_at: string | null;
+  queue_number: number | null;
 };
 type AuditEntry = {
   id: string;
