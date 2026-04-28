@@ -255,9 +255,47 @@ function SignupsPage() {
       </div>
 
       <h2 className="mt-10 text-lg font-semibold">All signups</h2>
+
+      {/* Filters */}
+      <div className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-card/50 p-3">
+        <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Filter</span>
+        <select
+          value={timeFilter}
+          onChange={(e) => setTimeFilter(e.target.value as typeof timeFilter)}
+          className="rounded-full border border-input bg-background px-3 py-1.5 text-xs"
+        >
+          <option value="all">All time</option>
+          <option value="upcoming">Upcoming sessions</option>
+          <option value="today">Today</option>
+          <option value="week">This week</option>
+          <option value="past">Past sessions</option>
+        </select>
+        <select
+          value={sessionFilter}
+          onChange={(e) => setSessionFilter(e.target.value)}
+          className="rounded-full border border-input bg-background px-3 py-1.5 text-xs"
+        >
+          <option value="all">All sessions</option>
+          {sessions.map((s) => (
+            <option key={s.id} value={s.id}>{s.label} — {s.session_date}</option>
+          ))}
+        </select>
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
+          className="rounded-full border border-input bg-background px-3 py-1.5 text-xs"
+        >
+          <option value="all">All statuses</option>
+          <option value="pending">Pending</option>
+          <option value="accepted">Accepted</option>
+          <option value="rejected">Rejected</option>
+        </select>
+        <span className="ml-auto text-xs text-muted-foreground">{filteredSignups.length} of {signups.length}</span>
+      </div>
+
       <div className="mt-3 space-y-3">
-        {signups.length === 0 && (
-          <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center text-muted-foreground">No signups yet.</div>
+        {filteredSignups.length === 0 && (
+          <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center text-muted-foreground">No signups match these filters.</div>
         )}
         {signups.map((s) => (
           <div key={s.id} className="flex flex-wrap items-center gap-4 rounded-2xl border border-border bg-card p-4">
