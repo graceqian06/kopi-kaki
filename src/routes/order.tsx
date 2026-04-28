@@ -25,13 +25,19 @@ const orderSchema = z.object({
 function OrderPage() {
   const { drink: initialDrink } = Route.useSearch();
   const navigate = useNavigate();
+  const { items: drinks, loading: menuLoading } = useMenuItems();
   const [name, setName] = useState("");
-  const [drink, setDrink] = useState(initialDrink ?? DRINKS[0].id);
+  const [drink, setDrink] = useState<string>(initialDrink ?? "");
   const [size, setSize] = useState<"S" | "M" | "L">("M");
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const selected = DRINKS.find((d) => d.id === drink) ?? DRINKS[0];
+  // Default selection once menu loads
+  if (!drink && drinks.length > 0) {
+    setDrink(drinks[0].id);
+  }
+
+  const selected = drinks.find((d) => d.id === drink) ?? drinks[0];
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
