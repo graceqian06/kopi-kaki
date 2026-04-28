@@ -4,7 +4,7 @@ import { Coffee, LogOut, ClipboardList, Users, ExternalLink, ShieldCheck } from 
 import { useAuth } from "@/hooks/useAuth";
 
 export const Route = createFileRoute("/admin")({
-  head: () => ({ meta: [{ title: "Admin — Hearth & Bean" }] }),
+  head: () => ({ meta: [{ title: "Admin — RC4 Coffee Academy" }] }),
   component: AdminGate,
 });
 
@@ -52,7 +52,7 @@ function AdminGate() {
           <div className="flex items-center gap-3">
             <Link to="/admin" className="flex items-center gap-2 font-display text-lg font-semibold">
               <Coffee className="h-5 w-5 text-primary" />
-              <span>Hearth & Bean</span>
+              <span>RC4 Coffee Academy</span>
               <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary-foreground">Admin</span>
             </Link>
           </div>

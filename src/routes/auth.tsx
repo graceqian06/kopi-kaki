@@ -7,7 +7,7 @@ import { lovable } from "@/integrations/lovable";
 import { useAuth } from "@/hooks/useAuth";
 
 export const Route = createFileRoute("/auth")({
-  head: () => ({ meta: [{ title: "Sign in — Hearth & Bean Admin" }] }),
+  head: () => ({ meta: [{ title: "Sign in — RC4 Coffee Academy Admin" }] }),
   component: AuthPage,
 });
 
@@ -66,7 +66,7 @@ function AuthPage() {
     <main className="min-h-screen bg-gradient-to-b from-background to-secondary/30 px-4 py-16">
       <div className="mx-auto max-w-md">
         <Link to="/" className="mb-8 flex items-center justify-center gap-2 font-display text-2xl font-semibold text-primary">
-          <Coffee className="h-6 w-6" /> Hearth & Bean
+          <Coffee className="h-6 w-6" /> RC4 Coffee Academy
         </Link>
         <div className="rounded-3xl border border-border bg-card p-8 shadow-sm">
           <h1 className="text-2xl font-semibold">{mode === "signin" ? "Owner sign in" : "Create account"}</h1>
