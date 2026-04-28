@@ -101,10 +101,7 @@ function SessionsPage() {
       toast.error("You're locked out of this week (joined the previous week).");
       return;
     }
-    if ((acceptedCount.get(session.id) ?? 0) >= session.max_capacity) {
-      toast.error("This session is full.");
-      return;
-    }
+    // Note: full sessions still allow signup → user is waitlisted by the DB trigger.
     if (userSignupBySession.has(session.id)) {
       toast.error("You already requested this session.");
       return;
