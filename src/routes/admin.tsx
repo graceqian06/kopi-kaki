@@ -21,6 +21,9 @@ type Order = {
   preparing_at: string | null;
   ready_at: string | null;
   done_at: string | null;
+  cancellation_requested: boolean;
+  cancellation_requested_at: string | null;
+  cancelled_at: string | null;
 };
 type Signup = {
   id: string;
@@ -38,12 +41,14 @@ type AuditEntry = {
   created_at: string;
 };
 
-const ORDER_STATUSES = ["pending", "preparing", "ready", "done"] as const;
+const ORDER_STATUSES = ["pending", "preparing", "ready", "done", "cancelled"] as const;
 type OrderStatus = (typeof ORDER_STATUSES)[number];
 
 function nextStatus(s: string): OrderStatus | null {
-  const i = ORDER_STATUSES.indexOf(s as OrderStatus);
-  return i >= 0 && i < ORDER_STATUSES.length - 1 ? ORDER_STATUSES[i + 1] : null;
+  // Linear flow excludes "cancelled" — it's a separate action
+  const flow = ["pending", "preparing", "ready", "done"] as const;
+  const i = flow.indexOf(s as (typeof flow)[number]);
+  return i >= 0 && i < flow.length - 1 ? flow[i + 1] : null;
 }
 
 function AdminPage() {
