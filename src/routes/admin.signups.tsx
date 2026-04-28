@@ -164,15 +164,45 @@ function SignupsPage() {
         )}
         {sessionWeeks.map((wk) => {
           const allPublished = wk.sessions.every((s) => s.published);
+          const special = wk.sessions[0]?.special_drink ?? "";
           return (
-            <section key={`${wk.year}-${wk.week}`}>
-              <div className="mb-2 flex items-center justify-between">
-                <h2 className="text-lg font-semibold">
-                  Week {wk.week} <span className="font-normal text-muted-foreground">· {new Date(wk.date).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}</span>
-                </h2>
-                <span className={`rounded-full px-3 py-1 text-xs font-medium ${allPublished ? "bg-primary/15 text-primary" : "bg-secondary text-secondary-foreground"}`}>
-                  {allPublished ? "Published" : "Draft"}
-                </span>
+            <section key={`${wk.year}-${wk.week}-${wk.date}`}>
+              <div className="mb-3 rounded-2xl border border-border bg-card/50 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-lg font-semibold">Week</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={53}
+                      defaultValue={wk.week}
+                      onBlur={(e) => {
+                        const v = Number(e.target.value);
+                        if (v && v !== wk.week) updateWeekField(wk.sessions, { week_number: v });
+                      }}
+                      className="w-16 rounded-lg border border-input bg-background px-2 py-1 text-sm font-semibold"
+                    />
+                    <span className="text-sm font-normal text-muted-foreground">
+                      · {new Date(wk.date).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}
+                    </span>
+                  </div>
+                  <span className={`rounded-full px-3 py-1 text-xs font-medium ${allPublished ? "bg-primary/15 text-primary" : "bg-secondary text-secondary-foreground"}`}>
+                    {allPublished ? "Published" : "Draft"}
+                  </span>
+                </div>
+                <label className="mt-3 block text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  This week's special drink
+                </label>
+                <input
+                  type="text"
+                  defaultValue={special}
+                  placeholder="e.g. Yirgacheffe pour-over"
+                  onBlur={(e) => {
+                    const v = e.target.value.trim();
+                    if (v !== special) updateWeekField(wk.sessions, { special_drink: v });
+                  }}
+                  className="mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
+                />
               </div>
               <div className="grid gap-3 sm:grid-cols-3">
                 {wk.sessions.map((s) => {
@@ -186,6 +216,7 @@ function SignupsPage() {
                       </div>
                       <label className="mt-3 block text-xs font-medium uppercase tracking-wider text-muted-foreground">Max capacity</label>
                       <input
+                        key={`${s.id}-${s.max_capacity}`}
                         type="number"
                         min={Math.max(1, used)}
                         max={50}
