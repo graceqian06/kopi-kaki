@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ChevronRight, History, RotateCcw, X, Pencil, Save } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { DRINKS } from "@/lib/menu";
+import { useMenuItems } from "@/lib/menu";
 
 export const Route = createFileRoute("/admin/")({
   component: OrdersPage,
@@ -227,6 +227,7 @@ function OrderRow({
 }
 
 function EditDrawer({ order, onClose, onSave }: { order: Order; onClose: () => void; onSave: (p: Partial<Order>) => void }) {
+  const { items: drinks } = useMenuItems();
   const [customer_name, setName] = useState(order.customer_name);
   const [drink, setDrink] = useState(order.drink);
   const [size, setSize] = useState(order.size);
@@ -245,7 +246,7 @@ function EditDrawer({ order, onClose, onSave }: { order: Order; onClose: () => v
           </Field>
           <Field label="Drink">
             <select value={drink} onChange={(e) => setDrink(e.target.value)} className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm">
-              {DRINKS.map((d) => <option key={d.id} value={d.name}>{d.name}</option>)}
+              {drinks.map((d) => <option key={d.id} value={d.name}>{d.name}</option>)}
             </select>
           </Field>
           <Field label="Size">

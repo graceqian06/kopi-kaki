@@ -1,9 +1,9 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { DRINKS } from "@/lib/menu";
+import { useMenuItems } from "@/lib/menu";
 
 const searchSchema = z.object({
   drink: z.string().optional(),
@@ -11,7 +11,7 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute("/order")({
   validateSearch: searchSchema,
-  head: () => ({ meta: [{ title: "Order — Hearth & Bean" }] }),
+  head: () => ({ meta: [{ title: "Order — RC4 Coffee Academy" }] }),
   component: OrderPage,
 });
 
@@ -25,16 +25,23 @@ const orderSchema = z.object({
 function OrderPage() {
   const { drink: initialDrink } = Route.useSearch();
   const navigate = useNavigate();
+  const { items: drinks, loading: menuLoading } = useMenuItems();
   const [name, setName] = useState("");
-  const [drink, setDrink] = useState(initialDrink ?? DRINKS[0].id);
+  const [drink, setDrink] = useState<string>(initialDrink ?? "");
   const [size, setSize] = useState<"S" | "M" | "L">("M");
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const selected = DRINKS.find((d) => d.id === drink) ?? DRINKS[0];
+  // Default selection once menu loads
+  useEffect(() => {
+    if (!drink && drinks.length > 0) setDrink(drinks[0].id);
+  }, [drinks, drink]);
+
+  const selected = drinks.find((d) => d.id === drink) ?? drinks[0];
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!selected) { toast.error("Pick a drink"); return; }
     const parsed = orderSchema.safeParse({ customer_name: name, drink, size, notes });
     if (!parsed.success) {
       toast.error(parsed.error.issues[0].message);
@@ -77,7 +84,11 @@ function OrderPage() {
 
         <Field label="Drink">
           <div className="grid gap-2 sm:grid-cols-2">
-            {DRINKS.map((d) => (
+            {menuLoading && <div className="text-sm text-muted-foreground sm:col-span-2">Loading menu…</div>}
+            {!menuLoading && drinks.length === 0 && (
+              <div className="text-sm text-muted-foreground sm:col-span-2">No drinks available right now.</div>
+            )}
+            {drinks.map((d) => (
               <label
                 key={d.id}
                 className={`flex cursor-pointer items-center justify-between rounded-lg border px-4 py-3 transition-colors ${
@@ -125,7 +136,7 @@ function OrderPage() {
           disabled={submitting}
           className="w-full rounded-full bg-primary py-3 font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
         >
-          {submitting ? "Placing order..." : `Order ${selected.name} ($${selected.price.toFixed(2)})`}
+          {submitting ? "Placing order..." : selected ? `Order ${selected.name} ($${selected.price.toFixed(2)})` : "Order"}
         </button>
       </form>
     </main>
