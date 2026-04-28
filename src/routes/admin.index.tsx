@@ -227,7 +227,8 @@ function OrderRow({
 }
 
 function EditDrawer({ order, onClose, onSave }: { order: Order; onClose: () => void; onSave: (p: Partial<Order>) => void }) {
-  const { items: drinks } = useMenuItems();
+  const menuResult = useMenuItems();
+  const drinks = menuResult?.items ?? [];
   const [customer_name, setName] = useState(order.customer_name);
   const [drink, setDrink] = useState(order.drink);
   const [size, setSize] = useState(order.size);

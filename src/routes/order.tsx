@@ -25,7 +25,9 @@ const orderSchema = z.object({
 function OrderPage() {
   const { drink: initialDrink } = Route.useSearch();
   const navigate = useNavigate();
-  const { items: drinks, loading: menuLoading } = useMenuItems();
+  const menuResult = useMenuItems();
+  const drinks = menuResult?.items ?? [];
+  const menuLoading = menuResult?.loading ?? true;
   const [name, setName] = useState("");
   const [drink, setDrink] = useState<string>(initialDrink ?? "");
   const [size, setSize] = useState<"S" | "M" | "L">("M");
