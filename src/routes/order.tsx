@@ -83,7 +83,11 @@ function OrderPage() {
 
         <Field label="Drink">
           <div className="grid gap-2 sm:grid-cols-2">
-            {DRINKS.map((d) => (
+            {menuLoading && <div className="text-sm text-muted-foreground sm:col-span-2">Loading menu…</div>}
+            {!menuLoading && drinks.length === 0 && (
+              <div className="text-sm text-muted-foreground sm:col-span-2">No drinks available right now.</div>
+            )}
+            {drinks.map((d) => (
               <label
                 key={d.id}
                 className={`flex cursor-pointer items-center justify-between rounded-lg border px-4 py-3 transition-colors ${
