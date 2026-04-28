@@ -18,10 +18,33 @@ function ConfirmedPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    supabase.from("orders").select("customer_name,drink,size,notes,status,queue_number").eq("id", id).maybeSingle().then(({ data }) => {
-      setOrder(data as Order | null);
-      setLoading(false);
-    });
+    let cancelled = false;
+    let attempts = 0;
+    const maxAttempts = 10;
+
+    const poll = async () => {
+      while (!cancelled && attempts < maxAttempts) {
+        attempts++;
+        const { data } = await supabase
+          .from("orders")
+          .select("customer_name,drink,size,notes,status,queue_number")
+          .eq("id", id)
+          .maybeSingle();
+        if (cancelled) return;
+        if (data) {
+          setOrder(data as Order);
+          if (data.queue_number != null) {
+            setLoading(false);
+            return;
+          }
+        }
+        await new Promise((r) => setTimeout(r, 800));
+      }
+      if (!cancelled) setLoading(false);
+    };
+
+    poll();
+    return () => { cancelled = true; };
   }, [id]);
 
   return (
