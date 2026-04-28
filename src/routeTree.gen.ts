@@ -9,12 +9,18 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as StatusRouteImport } from './routes/status'
 import { Route as SessionsRouteImport } from './routes/sessions'
 import { Route as OrderRouteImport } from './routes/order'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as OrderConfirmedRouteImport } from './routes/order.confirmed'
 
+const StatusRoute = StatusRouteImport.update({
+  id: '/status',
+  path: '/status',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SessionsRoute = SessionsRouteImport.update({
   id: '/sessions',
   path: '/sessions',
@@ -46,6 +52,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRoute
   '/order': typeof OrderRouteWithChildren
   '/sessions': typeof SessionsRoute
+  '/status': typeof StatusRoute
   '/order/confirmed': typeof OrderConfirmedRoute
 }
 export interface FileRoutesByTo {
@@ -53,6 +60,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminRoute
   '/order': typeof OrderRouteWithChildren
   '/sessions': typeof SessionsRoute
+  '/status': typeof StatusRoute
   '/order/confirmed': typeof OrderConfirmedRoute
 }
 export interface FileRoutesById {
@@ -61,14 +69,28 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/order': typeof OrderRouteWithChildren
   '/sessions': typeof SessionsRoute
+  '/status': typeof StatusRoute
   '/order/confirmed': typeof OrderConfirmedRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/admin' | '/order' | '/sessions' | '/order/confirmed'
+  fullPaths:
+    | '/'
+    | '/admin'
+    | '/order'
+    | '/sessions'
+    | '/status'
+    | '/order/confirmed'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin' | '/order' | '/sessions' | '/order/confirmed'
-  id: '__root__' | '/' | '/admin' | '/order' | '/sessions' | '/order/confirmed'
+  to: '/' | '/admin' | '/order' | '/sessions' | '/status' | '/order/confirmed'
+  id:
+    | '__root__'
+    | '/'
+    | '/admin'
+    | '/order'
+    | '/sessions'
+    | '/status'
+    | '/order/confirmed'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -76,10 +98,18 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   OrderRoute: typeof OrderRouteWithChildren
   SessionsRoute: typeof SessionsRoute
+  StatusRoute: typeof StatusRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/status': {
+      id: '/status'
+      path: '/status'
+      fullPath: '/status'
+      preLoaderRoute: typeof StatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sessions': {
       id: '/sessions'
       path: '/sessions'
@@ -133,7 +163,17 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRoute,
   OrderRoute: OrderRouteWithChildren,
   SessionsRoute: SessionsRoute,
+  StatusRoute: StatusRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { createStart } from '@tanstack/react-start'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+  }
+}
