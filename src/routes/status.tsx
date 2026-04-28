@@ -1,7 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { z } from "zod";
-import { Search, Coffee } from "lucide-react";
+import { Search, Coffee, Ban, AlertCircle } from "lucide-react";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
 const searchSchema = z.object({
@@ -27,6 +28,9 @@ type Order = {
   notes: string | null;
   status: string;
   created_at: string;
+  cancellation_requested: boolean;
+  cancellation_requested_at: string | null;
+  cancelled_at: string | null;
 };
 
 const STATUS_STEPS = ["pending", "preparing", "ready", "done"] as const;
@@ -119,7 +123,7 @@ function StatusPage() {
 
         {!loading && results && results.length > 0 && (
           <div className="space-y-4">
-            {results.map((o) => <OrderCard key={o.id} order={o} />)}
+            {results.map((o) => <OrderCard key={o.id} order={o} onChanged={() => lookup(query || q || "")} />)}
           </div>
         )}
       </div>
@@ -127,15 +131,44 @@ function StatusPage() {
   );
 }
 
-function OrderCard({ order }: { order: Order }) {
-  const stepIndex = STATUS_STEPS.indexOf(order.status as (typeof STATUS_STEPS)[number]);
+function OrderCard({ order, onChanged }: { order: Order; onChanged: () => void }) {
+  const cancelled = order.status === "cancelled";
+  const stepIndex = cancelled ? -1 : STATUS_STEPS.indexOf(order.status as (typeof STATUS_STEPS)[number]);
+  const canRequestCancel = !cancelled && !order.cancellation_requested && (order.status === "pending" || order.status === "preparing");
+  const [submitting, setSubmitting] = useState(false);
+
+  const requestCancel = async () => {
+    if (!confirm("Request cancellation for this order? A barista will confirm shortly.")) return;
+    setSubmitting(true);
+    const { error } = await supabase
+      .from("orders")
+      .update({ cancellation_requested: true })
+      .eq("id", order.id);
+
+    if (!error) {
+      await supabase.from("order_audit_log").insert({
+        order_id: order.id,
+        from_status: order.status,
+        to_status: order.status,
+        note: "Cancellation requested by customer",
+      });
+    }
+    setSubmitting(false);
+
+    if (error) {
+      toast.error(error.message.includes("Cannot request cancellation") ? "Order is too far along to cancel." : "Could not submit request.");
+      return;
+    }
+    toast.success("Cancellation requested. Awaiting confirmation.");
+    onChanged();
+  };
 
   return (
     <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
-            <Coffee className="h-5 w-5" />
+          <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${cancelled ? "bg-destructive/15 text-destructive" : "bg-secondary text-primary"}`}>
+            {cancelled ? <Ban className="h-5 w-5" /> : <Coffee className="h-5 w-5" />}
           </div>
           <div>
             <div className="font-display text-lg font-semibold">
@@ -149,32 +182,59 @@ function OrderCard({ order }: { order: Order }) {
             )}
           </div>
         </div>
-        <span className="rounded-full bg-primary/15 px-3 py-1 text-xs font-medium capitalize text-primary">
+        <span className={`rounded-full px-3 py-1 text-xs font-medium capitalize ${cancelled ? "bg-destructive/15 text-destructive" : "bg-primary/15 text-primary"}`}>
           {order.status}
         </span>
       </div>
 
-      <div className="mt-5">
-        <div className="flex justify-between text-xs font-medium uppercase tracking-wider text-muted-foreground">
-          {STATUS_STEPS.map((s, i) => (
-            <span key={s} className={i <= stepIndex ? "text-primary" : ""}>{s}</span>
-          ))}
+      {!cancelled && (
+        <div className="mt-5">
+          <div className="flex justify-between text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            {STATUS_STEPS.map((s, i) => (
+              <span key={s} className={i <= stepIndex ? "text-primary" : ""}>{s}</span>
+            ))}
+          </div>
+          <div className="mt-2 flex items-center gap-1">
+            {STATUS_STEPS.map((s, i) => (
+              <div key={s} className="flex flex-1 items-center gap-1">
+                <div className={`h-2 flex-1 rounded-full transition-colors ${i <= stepIndex ? "bg-primary" : "bg-muted"}`} />
+              </div>
+            ))}
+          </div>
         </div>
-        <div className="mt-2 flex items-center gap-1">
-          {STATUS_STEPS.map((s, i) => (
-            <div key={s} className="flex flex-1 items-center gap-1">
-              <div
-                className={`h-2 flex-1 rounded-full transition-colors ${
-                  i <= stepIndex ? "bg-primary" : "bg-muted"
-                }`}
-              />
-            </div>
-          ))}
-        </div>
-        <div className="mt-3 text-xs text-muted-foreground">
-          Placed {new Date(order.created_at).toLocaleString()}
-        </div>
+      )}
+
+      <div className="mt-4 text-xs text-muted-foreground">
+        Placed {new Date(order.created_at).toLocaleString()}
+        {order.cancelled_at && <> · Cancelled {new Date(order.cancelled_at).toLocaleString()}</>}
       </div>
+
+      {/* Cancellation banner / button */}
+      {order.cancellation_requested && !cancelled && (
+        <div className="mt-4 flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <div>
+            <div className="font-medium">Cancellation requested</div>
+            <div className="text-xs opacity-80">
+              Submitted {order.cancellation_requested_at ? new Date(order.cancellation_requested_at).toLocaleString() : ""} · awaiting barista confirmation.
+            </div>
+          </div>
+        </div>
+      )}
+
+      {canRequestCancel && (
+        <button
+          onClick={requestCancel}
+          disabled={submitting}
+          className="mt-4 inline-flex items-center gap-2 rounded-full border border-destructive/40 px-4 py-2 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50"
+        >
+          <Ban className="h-4 w-4" /> Request cancellation
+        </button>
+      )}
+
+      {!canRequestCancel && !order.cancellation_requested && !cancelled && (
+        <p className="mt-4 text-xs text-muted-foreground">This order is too far along to cancel — please speak with a barista.</p>
+      )}
     </div>
   );
 }

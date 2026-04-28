@@ -21,6 +21,9 @@ type Order = {
   preparing_at: string | null;
   ready_at: string | null;
   done_at: string | null;
+  cancellation_requested: boolean;
+  cancellation_requested_at: string | null;
+  cancelled_at: string | null;
 };
 type Signup = {
   id: string;
@@ -38,12 +41,14 @@ type AuditEntry = {
   created_at: string;
 };
 
-const ORDER_STATUSES = ["pending", "preparing", "ready", "done"] as const;
+const ORDER_STATUSES = ["pending", "preparing", "ready", "done", "cancelled"] as const;
 type OrderStatus = (typeof ORDER_STATUSES)[number];
 
 function nextStatus(s: string): OrderStatus | null {
-  const i = ORDER_STATUSES.indexOf(s as OrderStatus);
-  return i >= 0 && i < ORDER_STATUSES.length - 1 ? ORDER_STATUSES[i + 1] : null;
+  // Linear flow excludes "cancelled" — it's a separate action
+  const flow = ["pending", "preparing", "ready", "done"] as const;
+  const i = flow.indexOf(s as (typeof flow)[number]);
+  return i >= 0 && i < flow.length - 1 ? flow[i + 1] : null;
 }
 
 function AdminPage() {
@@ -159,8 +164,10 @@ function OrderRow({
     { key: "done", label: "Done", at: order.done_at },
   ];
 
+  const cancelRequested = order.cancellation_requested && order.status !== "cancelled";
+
   return (
-    <div className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+    <div className={`rounded-2xl border p-4 sm:p-5 ${cancelRequested ? "border-destructive/40 bg-destructive/5" : "border-border bg-card"}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex-1 min-w-[200px]">
           <div className="font-medium">
@@ -173,6 +180,23 @@ function OrderRow({
         </div>
         <StatusBadge status={order.status} />
       </div>
+
+      {cancelRequested && (
+        <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+          <span className="font-medium">⚠ Customer requested cancellation</span>
+          <span className="text-xs opacity-80">
+            {order.cancellation_requested_at && new Date(order.cancellation_requested_at).toLocaleString()}
+          </span>
+          <div className="ml-auto flex gap-2">
+            <button
+              onClick={() => onChange(order, "cancelled", "Cancellation approved")}
+              className="rounded-full bg-destructive px-3 py-1.5 text-xs font-medium text-destructive-foreground hover:opacity-90"
+            >
+              Approve cancel
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Step progress with timestamps */}
       <div className="mt-4 grid grid-cols-4 gap-2">
@@ -293,7 +317,7 @@ function StatusBadge({ status }: { status: string }) {
   const cls =
     status === "accepted" || status === "ready" || status === "done"
       ? "bg-primary/15 text-primary"
-      : status === "rejected"
+      : status === "rejected" || status === "cancelled"
       ? "bg-destructive/15 text-destructive"
       : "bg-secondary text-secondary-foreground";
   return <span className={`rounded-full px-3 py-1 text-xs font-medium capitalize ${cls}`}>{status}</span>;

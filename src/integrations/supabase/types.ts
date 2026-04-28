@@ -51,6 +51,9 @@ export type Database = {
       }
       orders: {
         Row: {
+          cancellation_requested: boolean
+          cancellation_requested_at: string | null
+          cancelled_at: string | null
           created_at: string
           customer_name: string
           done_at: string | null
@@ -64,6 +67,9 @@ export type Database = {
           status_updated_at: string
         }
         Insert: {
+          cancellation_requested?: boolean
+          cancellation_requested_at?: string | null
+          cancelled_at?: string | null
           created_at?: string
           customer_name: string
           done_at?: string | null
@@ -77,6 +83,9 @@ export type Database = {
           status_updated_at?: string
         }
         Update: {
+          cancellation_requested?: boolean
+          cancellation_requested_at?: string | null
+          cancelled_at?: string | null
           created_at?: string
           customer_name?: string
           done_at?: string | null
