@@ -1,6 +1,7 @@
 import { Outlet, createRootRoute, HeadContent, Scripts, Link, useRouterState } from "@tanstack/react-router";
 import { Toaster } from "sonner";
 import { Header } from "@/components/Header";
+import { AuthProvider } from "@/hooks/useAuth";
 import appCss from "../styles.css?url";
 
 function NotFoundComponent() {
@@ -56,10 +57,12 @@ function RootComponent() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const hideHeader = path.startsWith("/admin") || path.startsWith("/auth");
   return (
-    <div className="min-h-screen bg-background">
-      {!hideHeader && <Header />}
-      <Outlet />
-      <Toaster position="top-center" richColors />
-    </div>
+    <AuthProvider>
+      <div className="min-h-screen bg-background">
+        {!hideHeader && <Header />}
+        <Outlet />
+        <Toaster position="top-center" richColors />
+      </div>
+    </AuthProvider>
   );
 }
