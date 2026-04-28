@@ -85,12 +85,25 @@ function OrdersPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-      <div className="flex items-end justify-between">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-3xl font-semibold">Orders</h1>
           <p className="mt-1 text-sm text-muted-foreground">Update status, edit details, or revert mistakes.</p>
         </div>
-        <span className="text-sm text-muted-foreground">{orders.length} total</span>
+        <div className="flex items-center gap-3">
+          <span className="text-sm text-muted-foreground">{orders.length} total</span>
+          <button
+            onClick={async () => {
+              if (!confirm("Reset queue numbering back to 1? Existing orders keep their numbers; only future orders are affected.")) return;
+              const { error } = await supabase.rpc("reset_order_queue");
+              if (error) { toast.error(error.message); return; }
+              toast.success("Queue reset — next order will be #1");
+            }}
+            className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-medium hover:bg-secondary"
+          >
+            <RotateCcw className="h-3.5 w-3.5" /> Reset queue
+          </button>
+        </div>
       </div>
 
       <div className="mt-6 space-y-3">
