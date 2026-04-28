@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { DRINKS } from "@/lib/menu";
+import { useMenuItems } from "@/lib/menu";
 import { ArrowRight, Coffee, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
