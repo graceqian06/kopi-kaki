@@ -189,6 +189,48 @@ export type Database = {
         }
         Relationships: []
       }
+      site_content: {
+        Row: {
+          hero_eyebrow: string
+          hero_headline: string
+          hero_headline_accent: string
+          hero_subheading: string
+          id: string
+          special_description: string
+          special_enabled: boolean
+          special_image_url: string | null
+          special_title: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          hero_eyebrow?: string
+          hero_headline?: string
+          hero_headline_accent?: string
+          hero_subheading?: string
+          id?: string
+          special_description?: string
+          special_enabled?: boolean
+          special_image_url?: string | null
+          special_title?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          hero_eyebrow?: string
+          hero_headline?: string
+          hero_headline_accent?: string
+          hero_subheading?: string
+          id?: string
+          special_description?: string
+          special_enabled?: boolean
+          special_image_url?: string | null
+          special_title?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string

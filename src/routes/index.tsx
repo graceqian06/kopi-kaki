@@ -1,11 +1,35 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { DRINKS } from "@/lib/menu";
-import { ArrowRight, Coffee } from "lucide-react";
+import { ArrowRight, Coffee, Sparkles } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+
+type SiteContent = {
+  hero_eyebrow: string;
+  hero_headline: string;
+  hero_headline_accent: string;
+  hero_subheading: string;
+  special_enabled: boolean;
+  special_title: string;
+  special_description: string;
+  special_image_url: string | null;
+};
+
+const FALLBACK: SiteContent = {
+  hero_eyebrow: "Today's pour",
+  hero_headline: "Slow coffee,",
+  hero_headline_accent: "made with care.",
+  hero_subheading: "Order ahead and skip the line, or join one of our weekly tasting sessions.",
+  special_enabled: false,
+  special_title: "",
+  special_description: "",
+  special_image_url: null,
+};
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Menu — Hearth & Bean" },
+      { title: "Menu — RC4 Coffee Academy" },
       { name: "description", content: "Browse our handcrafted espresso menu and place an order." },
     ],
   }),
@@ -13,19 +37,55 @@ export const Route = createFileRoute("/")({
 });
 
 function MenuPage() {
+  const [content, setContent] = useState<SiteContent>(FALLBACK);
+
+  useEffect(() => {
+    supabase
+      .from("site_content")
+      .select("hero_eyebrow,hero_headline,hero_headline_accent,hero_subheading,special_enabled,special_title,special_description,special_image_url")
+      .eq("id", "home")
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data) setContent(data as SiteContent);
+      });
+  }, []);
+
   return (
     <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
       <section className="mb-14 max-w-2xl">
-        <p className="mb-3 text-sm font-medium uppercase tracking-[0.2em] text-primary/70">Today's pour</p>
+        <p className="mb-3 text-sm font-medium uppercase tracking-[0.2em] text-primary/70">{content.hero_eyebrow}</p>
         <h1 className="text-5xl font-semibold leading-[1.05] text-foreground sm:text-6xl">
-          Slow coffee,
+          {content.hero_headline}
           <br />
-          <span className="italic text-primary">made with care.</span>
+          <span className="italic text-primary">{content.hero_headline_accent}</span>
         </h1>
-        <p className="mt-5 text-lg text-muted-foreground">
-          Order ahead and skip the line, or join one of our weekly tasting sessions.
-        </p>
+        <p className="mt-5 text-lg text-muted-foreground">{content.hero_subheading}</p>
       </section>
+
+      {content.special_enabled && (content.special_title || content.special_description || content.special_image_url) && (
+        <section className="mb-12 overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-primary/5 to-secondary/30">
+          <div className="grid gap-0 sm:grid-cols-[1fr_auto] sm:items-center">
+            <div className="p-6 sm:p-8">
+              <div className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-primary">
+                <Sparkles className="h-3.5 w-3.5" /> This week's special
+              </div>
+              {content.special_title && (
+                <h2 className="font-display text-3xl font-semibold sm:text-4xl">{content.special_title}</h2>
+              )}
+              {content.special_description && (
+                <p className="mt-2 max-w-xl text-muted-foreground">{content.special_description}</p>
+              )}
+            </div>
+            {content.special_image_url && (
+              <img
+                src={content.special_image_url}
+                alt={content.special_title || "Weekly special"}
+                className="h-44 w-full object-cover sm:h-48 sm:w-48 sm:rounded-l-3xl"
+              />
+            )}
+          </div>
+        </section>
+      )}
 
       <h2 className="mb-6 text-2xl font-semibold">The Menu</h2>
       <div className="grid gap-4 sm:grid-cols-2">
