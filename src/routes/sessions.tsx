@@ -256,9 +256,10 @@ function SessionsPage() {
                       >
                         {userStatus === "accepted" ? "Accepted ✓" :
                          userStatus === "rejected" ? "Rejected" :
+                         userStatus === "waitlisted" ? "Waitlisted" :
                          userStatus === "pending" ? "Pending review" :
                          locked ? "Locked out" :
-                         full ? "Full" : "Request seat"}
+                         full ? "Full — join waitlist" : "Request seat"}
                       </button>
                     </div>
                   );
