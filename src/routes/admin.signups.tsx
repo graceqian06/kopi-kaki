@@ -117,14 +117,27 @@ function SignupsPage() {
     load();
   };
 
-  // Group sessions by week for display
+  // Update fields shared across the whole week (week_number, special_drink) on all 3 slots
+  const updateWeekField = async (
+    weekSessions: Session[],
+    patch: Partial<Pick<Session, "week_number" | "special_drink">>
+  ) => {
+    const ids = weekSessions.map((s) => s.id);
+    const { error } = await supabase.from("sessions").update(patch).in("id", ids);
+    if (error) { toast.error(error.message); return; }
+    toast.success("Updated");
+    load();
+  };
+
+  // Group sessions by week for display, sorting within each week by label so 8 PM comes before 9 PM
   const sessionWeeks = useMemo(() => {
     const g = new Map<string, { year: number; week: number; date: string; sessions: Session[] }>();
     for (const s of sessions) {
-      const key = `${s.year}-${s.week_number}`;
+      const key = `${s.year}-${s.week_number}-${s.session_date}`;
       if (!g.has(key)) g.set(key, { year: s.year, week: s.week_number, date: s.session_date, sessions: [] });
       g.get(key)!.sessions.push(s);
     }
+    for (const v of g.values()) v.sessions.sort((a, b) => a.label.localeCompare(b.label));
     return Array.from(g.values()).sort((a, b) => a.date.localeCompare(b.date));
   }, [sessions]);
 
