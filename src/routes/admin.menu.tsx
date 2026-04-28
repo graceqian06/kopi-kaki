@@ -165,9 +165,37 @@ function ItemRow({ item, isFirst, isLast, onUpdate, onDelete, onMoveUp, onMoveDo
   const [price, setPrice] = useState(item.price.toFixed(2));
 
   return (
-    <div className="rounded-2xl border border-border bg-card p-4">
+    <div
+      draggable
+      onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; onDragStart(); }}
+      onDragEnd={onDragEnd}
+      className="rounded-2xl border border-border bg-card p-4"
+    >
       <div className="flex flex-wrap items-start gap-3">
-        <GripVertical className="mt-2 h-4 w-4 text-muted-foreground" />
+        <div className="flex flex-col items-center gap-1 pt-1">
+          <span
+            className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground"
+            title="Drag to reorder"
+          >
+            <GripVertical className="h-4 w-4" />
+          </span>
+          <button
+            onClick={onMoveUp}
+            disabled={isFirst}
+            title="Move up"
+            className="rounded p-0.5 text-muted-foreground hover:bg-secondary disabled:opacity-30 disabled:hover:bg-transparent"
+          >
+            <ArrowUp className="h-3.5 w-3.5" />
+          </button>
+          <button
+            onClick={onMoveDown}
+            disabled={isLast}
+            title="Move down"
+            className="rounded p-0.5 text-muted-foreground hover:bg-secondary disabled:opacity-30 disabled:hover:bg-transparent"
+          >
+            <ArrowDown className="h-3.5 w-3.5" />
+          </button>
+        </div>
         <div className="flex-1 min-w-[200px] space-y-2">
           <input
             value={name}
@@ -212,13 +240,6 @@ function ItemRow({ item, isFirst, isLast, onUpdate, onDelete, onMoveUp, onMoveDo
               {item.available ? "Visible" : "Hidden"}
             </span>
           </label>
-          <input
-            type="number"
-            value={item.sort_order}
-            onChange={(e) => onUpdate(item, { sort_order: Number(e.target.value) })}
-            title="Sort order (lower = first)"
-            className="w-20 rounded-lg border border-input bg-background px-2 py-1 text-right text-xs"
-          />
           <button
             onClick={() => onDelete(item)}
             className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1 text-xs text-destructive hover:bg-destructive/10"
