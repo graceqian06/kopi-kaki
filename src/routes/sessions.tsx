@@ -110,12 +110,13 @@ function SessionsPage() {
 
   // Group sessions by week
   const grouped = useMemo(() => {
-    const g = new Map<string, { year: number; week: number; sessions: Session[] }>();
+    const g = new Map<string, { year: number; week: number; special: string; sessions: Session[] }>();
     for (const s of sessions) {
       const key = `${s.year}-${s.week_number}`;
-      if (!g.has(key)) g.set(key, { year: s.year, week: s.week_number, sessions: [] });
+      if (!g.has(key)) g.set(key, { year: s.year, week: s.week_number, special: s.special_drink ?? "", sessions: [] });
       g.get(key)!.sessions.push(s);
     }
+    for (const v of g.values()) v.sessions.sort((a, b) => a.label.localeCompare(b.label));
     return Array.from(g.values());
   }, [sessions]);
 
