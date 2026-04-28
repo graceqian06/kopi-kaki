@@ -101,28 +101,33 @@ function SessionsPage() {
       toast.error("You're locked out of this week (joined the previous week).");
       return;
     }
-    if ((acceptedCount.get(session.id) ?? 0) >= session.max_capacity) {
-      toast.error("This session is full.");
-      return;
-    }
+    // Note: full sessions still allow signup → user is waitlisted by the DB trigger.
     if (userSignupBySession.has(session.id)) {
       toast.error("You already requested this session.");
       return;
     }
-    const { error } = await supabase.from("session_signups").insert({
+    const { data, error } = await supabase.from("session_signups").insert({
       session_id: session.id,
       name: parsed.data.name,
       telegram_handle: "@" + cleanHandle,
-    });
+    }).select("status").single();
     if (error) {
       if (error.code === "23505") {
-        toast.error("This Telegram handle already has a request for this session.");
+        toast.error("You already have a request for this session.");
+      } else if (error.message?.includes("already signed up for another slot")) {
+        toast.error("You've already signed up for another slot this week.");
       } else {
-        toast.error("Could not sign up.");
+        toast.error(error.message || "Could not sign up.");
       }
       return;
     }
-    toast.success("Signup submitted! Awaiting admin confirmation.");
+    if (data?.status === "accepted") {
+      toast.success("Confirmed! Your seat is reserved 🎉");
+    } else if (data?.status === "waitlisted") {
+      toast.success("You're on the waitlist — we'll let you know if a seat opens.");
+    } else {
+      toast.success("Signup submitted!");
+    }
     load();
   };
 
@@ -135,7 +140,8 @@ function SessionsPage() {
       g.get(key)!.sessions.push(s);
     }
     for (const v of g.values()) v.sessions.sort((a, b) => a.label.localeCompare(b.label));
-    return Array.from(g.values());
+    // Newest week first
+    return Array.from(g.values()).sort((a, b) => (b.year - a.year) || (b.week - a.week));
   }, [sessions]);
 
   return (
@@ -177,9 +183,13 @@ function SessionsPage() {
                   <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
                     sg.status === "accepted" ? "bg-primary/15 text-primary" :
                     sg.status === "rejected" ? "bg-destructive/15 text-destructive" :
+                    sg.status === "waitlisted" ? "bg-accent/30 text-foreground" :
                     "bg-secondary text-secondary-foreground"
                   }`}>
-                    {sg.status === "accepted" ? "Confirmed ✓" : sg.status === "rejected" ? "Not selected" : "Pending review"}
+                    {sg.status === "accepted" ? "Confirmed ✓" :
+                     sg.status === "rejected" ? "Not selected" :
+                     sg.status === "waitlisted" ? "Waitlisted" :
+                     "Pending review"}
                   </span>
                 </li>
               );
@@ -238,14 +248,15 @@ function SessionsPage() {
                       </div>
                       <button
                         onClick={() => join(s)}
-                        disabled={locked || full || !!userStatus}
+                        disabled={locked || !!userStatus}
                         className="mt-4 rounded-full bg-primary py-2.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {userStatus === "accepted" ? "Accepted ✓" :
                          userStatus === "rejected" ? "Rejected" :
+                         userStatus === "waitlisted" ? "Waitlisted" :
                          userStatus === "pending" ? "Pending review" :
                          locked ? "Locked out" :
-                         full ? "Full" : "Request seat"}
+                         full ? "Full — join waitlist" : "Request seat"}
                       </button>
                     </div>
                   );

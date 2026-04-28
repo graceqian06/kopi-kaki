@@ -141,7 +141,8 @@ function SignupsPage() {
       g.get(key)!.sessions.push(s);
     }
     for (const v of g.values()) v.sessions.sort((a, b) => a.label.localeCompare(b.label));
-    return Array.from(g.values()).sort((a, b) => a.date.localeCompare(b.date));
+    // Newest week first (week 20 above week 19)
+    return Array.from(g.values()).sort((a, b) => b.date.localeCompare(a.date));
   }, [sessions]);
 
   const filteredSignups = useMemo(() => {

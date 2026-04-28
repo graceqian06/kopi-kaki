@@ -82,6 +82,24 @@ export type Database = {
           },
         ]
       }
+      order_queue_state: {
+        Row: {
+          id: string
+          next_number: number
+          reset_at: string
+        }
+        Insert: {
+          id?: string
+          next_number?: number
+          reset_at?: string
+        }
+        Update: {
+          id?: string
+          next_number?: number
+          reset_at?: string
+        }
+        Relationships: []
+      }
       orders: {
         Row: {
           cancellation_requested: boolean
@@ -94,6 +112,7 @@ export type Database = {
           id: string
           notes: string | null
           preparing_at: string | null
+          queue_number: number | null
           ready_at: string | null
           size: string
           status: string
@@ -110,6 +129,7 @@ export type Database = {
           id?: string
           notes?: string | null
           preparing_at?: string | null
+          queue_number?: number | null
           ready_at?: string | null
           size: string
           status?: string
@@ -126,6 +146,7 @@ export type Database = {
           id?: string
           notes?: string | null
           preparing_at?: string | null
+          queue_number?: number | null
           ready_at?: string | null
           size?: string
           status?: string
@@ -305,6 +326,7 @@ export type Database = {
         Returns: boolean
       }
       promote_user_to_admin: { Args: { _email: string }; Returns: string }
+      reset_order_queue: { Args: never; Returns: undefined }
     }
     Enums: {
       app_role: "admin" | "user"

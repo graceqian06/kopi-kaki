@@ -24,6 +24,7 @@ type Order = {
   cancellation_requested: boolean;
   cancellation_requested_at: string | null;
   cancelled_at: string | null;
+  queue_number: number | null;
 };
 type AuditEntry = {
   id: string;
@@ -84,12 +85,25 @@ function OrdersPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-      <div className="flex items-end justify-between">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-3xl font-semibold">Orders</h1>
           <p className="mt-1 text-sm text-muted-foreground">Update status, edit details, or revert mistakes.</p>
         </div>
-        <span className="text-sm text-muted-foreground">{orders.length} total</span>
+        <div className="flex items-center gap-3">
+          <span className="text-sm text-muted-foreground">{orders.length} total</span>
+          <button
+            onClick={async () => {
+              if (!confirm("Reset queue numbering back to 1? Existing orders keep their numbers; only future orders are affected.")) return;
+              const { error } = await supabase.rpc("reset_order_queue");
+              if (error) { toast.error(error.message); return; }
+              toast.success("Queue reset — next order will be #1");
+            }}
+            className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-medium hover:bg-secondary"
+          >
+            <RotateCcw className="h-3.5 w-3.5" /> Reset queue
+          </button>
+        </div>
       </div>
 
       <div className="mt-6 space-y-3">
@@ -133,13 +147,20 @@ function OrderRow({
   return (
     <div className={`rounded-2xl border p-4 sm:p-5 ${cancelRequested ? "border-destructive/40 bg-destructive/5" : "border-border bg-card"}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex-1 min-w-[200px]">
-          <div className="font-medium">
-            {order.customer_name} <span className="text-muted-foreground">— {order.drink} ({order.size})</span>
-          </div>
-          {order.notes && <div className="mt-0.5 text-sm italic text-muted-foreground">"{order.notes}"</div>}
-          <div className="mt-1 text-xs text-muted-foreground">
-            #{order.id.slice(0, 8)} · placed {new Date(order.created_at).toLocaleString()}
+        <div className="flex items-start gap-3 flex-1 min-w-[200px]">
+          {order.queue_number != null && (
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 font-display text-xl font-semibold text-primary tabular-nums">
+              {order.queue_number}
+            </div>
+          )}
+          <div className="min-w-0">
+            <div className="font-medium">
+              {order.customer_name} <span className="text-muted-foreground">— {order.drink} ({order.size})</span>
+            </div>
+            {order.notes && <div className="mt-0.5 text-sm italic text-muted-foreground">"{order.notes}"</div>}
+            <div className="mt-1 text-xs text-muted-foreground">
+              #{order.id.slice(0, 8)} · placed {new Date(order.created_at).toLocaleString()}
+            </div>
           </div>
         </div>
         <div className="flex items-center gap-2">
