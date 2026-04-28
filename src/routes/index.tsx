@@ -90,7 +90,11 @@ function MenuPage() {
 
       <h2 className="mb-6 text-2xl font-semibold">The Menu</h2>
       <div className="grid gap-4 sm:grid-cols-2">
-        {DRINKS.map((d) => (
+        {drinks.length === 0 ? (
+          <div className="sm:col-span-2 rounded-2xl border border-dashed border-border bg-card/50 p-8 text-center text-sm text-muted-foreground">
+            Menu is being updated. Check back shortly.
+          </div>
+        ) : drinks.map((d) => (
           <Link
             key={d.id}
             to="/order"
@@ -105,7 +109,7 @@ function MenuPage() {
                 <h3 className="font-display text-xl font-semibold">{d.name}</h3>
                 <span className="font-medium text-primary">${d.price.toFixed(2)}</span>
               </div>
-              <p className="mt-1 text-sm text-muted-foreground">{d.desc}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{d.description}</p>
             </div>
           </Link>
         ))}
