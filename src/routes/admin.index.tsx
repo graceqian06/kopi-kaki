@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ChevronRight, History, RotateCcw, X, Pencil, Save } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { DRINKS } from "@/lib/menu";
+import { useMenuItems } from "@/lib/menu";
 
 export const Route = createFileRoute("/admin/")({
   component: OrdersPage,
