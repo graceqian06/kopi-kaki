@@ -1,6 +1,7 @@
 import { Outlet, createRootRoute, HeadContent, Scripts, Link, useRouterState } from "@tanstack/react-router";
 import { Toaster } from "sonner";
 import { Header } from "@/components/Header";
+import { AuthProvider } from "@/hooks/useAuth";
 import appCss from "../styles.css?url";
 
 function NotFoundComponent() {
