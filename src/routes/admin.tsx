@@ -42,6 +42,7 @@ function AdminGate() {
   const tabs = [
     { to: "/admin", label: "Orders", icon: ClipboardList, exact: true },
     { to: "/admin/signups", label: "Sessions", icon: Users, exact: false },
+    { to: "/admin/team", label: "Team", icon: ShieldCheck, exact: false },
   ];
 
   return (
