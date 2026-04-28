@@ -34,6 +34,9 @@ function SignupsPage() {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [adding, setAdding] = useState(false);
   const [moving, setMoving] = useState<Signup | null>(null);
+  const [timeFilter, setTimeFilter] = useState<"all" | "upcoming" | "past" | "today" | "week">("upcoming");
+  const [sessionFilter, setSessionFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "accepted" | "rejected">("all");
 
   const load = async () => {
     const [s, sess] = await Promise.all([
