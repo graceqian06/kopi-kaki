@@ -7,7 +7,7 @@ export function Header() {
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
         <Link to="/" className="flex items-center gap-2 font-display text-xl font-semibold text-primary">
           <Coffee className="h-5 w-5" />
-          Hearth & Bean
+          RC4 Coffee Academy
         </Link>
         <nav className="flex items-center gap-1 text-sm sm:gap-2">
           <NavLink to="/">Menu</NavLink>
