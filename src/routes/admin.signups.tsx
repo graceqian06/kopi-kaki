@@ -15,6 +15,7 @@ type Session = {
   year: number;
   week_number: number;
   max_capacity: number;
+  published: boolean;
 };
 type Signup = {
   id: string;
