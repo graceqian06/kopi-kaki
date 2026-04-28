@@ -13,7 +13,9 @@ export function Header() {
           <NavLink to="/">Menu</NavLink>
           <NavLink to="/sessions">Sessions</NavLink>
           <NavLink to="/status">Status</NavLink>
-          <NavLink to="/admin">Admin</NavLink>
+          <Link to="/auth" className="ml-1 rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground/70 hover:text-foreground sm:px-4">
+            Owner login
+          </Link>
         </nav>
       </div>
     </header>

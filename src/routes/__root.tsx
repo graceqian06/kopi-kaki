@@ -1,4 +1,4 @@
-import { Outlet, createRootRoute, HeadContent, Scripts, Link } from "@tanstack/react-router";
+import { Outlet, createRootRoute, HeadContent, Scripts, Link, useRouterState } from "@tanstack/react-router";
 import { Toaster } from "sonner";
 import { Header } from "@/components/Header";
 import appCss from "../styles.css?url";
@@ -53,9 +53,11 @@ function RootShell({ children }: { children: React.ReactNode }) {
 }
 
 function RootComponent() {
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  const hideHeader = path.startsWith("/admin") || path.startsWith("/auth");
   return (
     <div className="min-h-screen bg-background">
-      <Header />
+      {!hideHeader && <Header />}
       <Outlet />
       <Toaster position="top-center" richColors />
     </div>
