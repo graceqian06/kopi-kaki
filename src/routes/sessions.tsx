@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/sessions")({
   head: () => ({
     meta: [
-      { title: "Weekly Sessions — Hearth & Bean" },
+      { title: "Weekly Sessions — RC4 Coffee Academy" },
       { name: "description", content: "Reserve a seat at one of our weekly tasting sessions." },
     ],
   }),
