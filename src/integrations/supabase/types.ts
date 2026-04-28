@@ -14,33 +14,80 @@ export type Database = {
   }
   public: {
     Tables: {
+      order_audit_log: {
+        Row: {
+          created_at: string
+          from_status: string | null
+          id: string
+          note: string | null
+          order_id: string
+          to_status: string
+        }
+        Insert: {
+          created_at?: string
+          from_status?: string | null
+          id?: string
+          note?: string | null
+          order_id: string
+          to_status: string
+        }
+        Update: {
+          created_at?: string
+          from_status?: string | null
+          id?: string
+          note?: string | null
+          order_id?: string
+          to_status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_audit_log_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       orders: {
         Row: {
           created_at: string
           customer_name: string
+          done_at: string | null
           drink: string
           id: string
           notes: string | null
+          preparing_at: string | null
+          ready_at: string | null
           size: string
           status: string
+          status_updated_at: string
         }
         Insert: {
           created_at?: string
           customer_name: string
+          done_at?: string | null
           drink: string
           id?: string
           notes?: string | null
+          preparing_at?: string | null
+          ready_at?: string | null
           size: string
           status?: string
+          status_updated_at?: string
         }
         Update: {
           created_at?: string
           customer_name?: string
+          done_at?: string | null
           drink?: string
           id?: string
           notes?: string | null
+          preparing_at?: string | null
+          ready_at?: string | null
           size?: string
           status?: string
+          status_updated_at?: string
         }
         Relationships: []
       }
