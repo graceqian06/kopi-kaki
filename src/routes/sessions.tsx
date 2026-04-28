@@ -215,7 +215,7 @@ function SessionsPage() {
               );
             })}
           </ul>
-          <p className="mt-2 text-xs text-muted-foreground">Updates automatically every 20s. Your handle is remembered on this device.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Updates live as soon as anything changes. Your handle is remembered on this device.</p>
         </div>
       )}
 
