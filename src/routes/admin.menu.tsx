@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Plus, X, GripVertical } from "lucide-react";
+import { Plus, X, GripVertical, ArrowUp, ArrowDown } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/admin/menu")({
@@ -52,13 +52,43 @@ function MenuAdminPage() {
     load();
   };
 
+  // Persist a new ordering: renumber sort_order in steps of 10 and save changed rows
+  const persistOrder = async (ordered: Item[]) => {
+    const updates = ordered
+      .map((it, idx) => ({ it, newOrder: (idx + 1) * 10 }))
+      .filter(({ it, newOrder }) => it.sort_order !== newOrder);
+    if (updates.length === 0) return;
+    const renumbered = ordered.map((it, idx) => ({ ...it, sort_order: (idx + 1) * 10 }));
+    setItems(renumbered);
+    const results = await Promise.all(
+      updates.map(({ it, newOrder }) =>
+        supabase.from("menu_items").update({ sort_order: newOrder }).eq("id", it.id)
+      )
+    );
+    if (results.some((r) => r.error)) {
+      toast.error("Failed to save order");
+      load();
+    }
+  };
+
+  const moveTo = (fromIdx: number, toIdx: number) => {
+    if (fromIdx === toIdx || toIdx < 0 || toIdx >= items.length) return;
+    const next = [...items];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
+    persistOrder(next);
+  };
+
+  const dragIdx = useRef<number | null>(null);
+  const [overIdx, setOverIdx] = useState<number | null>(null);
+
   return (
     <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-3xl font-semibold">Menu</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Add, edit, or hide drinks. Hidden items disappear from the public menu.
+            Drag the grip handle (or use the arrow buttons) to reorder. Hidden items disappear from the public menu.
           </p>
         </div>
         <button
@@ -77,8 +107,32 @@ function MenuAdminPage() {
         </div>
       ) : (
         <div className="mt-6 space-y-3">
-          {items.map((item) => (
-            <ItemRow key={item.id} item={item} onUpdate={updateField} onDelete={remove} />
+          {items.map((item, idx) => (
+            <div
+              key={item.id}
+              onDragOver={(e) => { e.preventDefault(); if (overIdx !== idx) setOverIdx(idx); }}
+              onDrop={(e) => {
+                e.preventDefault();
+                const from = dragIdx.current;
+                dragIdx.current = null;
+                setOverIdx(null);
+                if (from === null) return;
+                moveTo(from, idx);
+              }}
+              className={overIdx === idx && dragIdx.current !== null && dragIdx.current !== idx ? "rounded-2xl ring-2 ring-primary" : ""}
+            >
+              <ItemRow
+                item={item}
+                isFirst={idx === 0}
+                isLast={idx === items.length - 1}
+                onUpdate={updateField}
+                onDelete={remove}
+                onMoveUp={() => moveTo(idx, idx - 1)}
+                onMoveDown={() => moveTo(idx, idx + 1)}
+                onDragStart={() => { dragIdx.current = idx; }}
+                onDragEnd={() => { dragIdx.current = null; setOverIdx(null); }}
+              />
+            </div>
           ))}
         </div>
       )}
@@ -95,19 +149,53 @@ function MenuAdminPage() {
   );
 }
 
-function ItemRow({ item, onUpdate, onDelete }: {
+function ItemRow({ item, isFirst, isLast, onUpdate, onDelete, onMoveUp, onMoveDown, onDragStart, onDragEnd }: {
   item: Item;
+  isFirst: boolean;
+  isLast: boolean;
   onUpdate: (item: Item, patch: Partial<Item>) => void;
   onDelete: (item: Item) => void;
+  onMoveUp: () => void;
+  onMoveDown: () => void;
+  onDragStart: () => void;
+  onDragEnd: () => void;
 }) {
   const [name, setName] = useState(item.name);
   const [desc, setDesc] = useState(item.description);
   const [price, setPrice] = useState(item.price.toFixed(2));
 
   return (
-    <div className="rounded-2xl border border-border bg-card p-4">
+    <div
+      draggable
+      onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; onDragStart(); }}
+      onDragEnd={onDragEnd}
+      className="rounded-2xl border border-border bg-card p-4"
+    >
       <div className="flex flex-wrap items-start gap-3">
-        <GripVertical className="mt-2 h-4 w-4 text-muted-foreground" />
+        <div className="flex flex-col items-center gap-1 pt-1">
+          <span
+            className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground"
+            title="Drag to reorder"
+          >
+            <GripVertical className="h-4 w-4" />
+          </span>
+          <button
+            onClick={onMoveUp}
+            disabled={isFirst}
+            title="Move up"
+            className="rounded p-0.5 text-muted-foreground hover:bg-secondary disabled:opacity-30 disabled:hover:bg-transparent"
+          >
+            <ArrowUp className="h-3.5 w-3.5" />
+          </button>
+          <button
+            onClick={onMoveDown}
+            disabled={isLast}
+            title="Move down"
+            className="rounded p-0.5 text-muted-foreground hover:bg-secondary disabled:opacity-30 disabled:hover:bg-transparent"
+          >
+            <ArrowDown className="h-3.5 w-3.5" />
+          </button>
+        </div>
         <div className="flex-1 min-w-[200px] space-y-2">
           <input
             value={name}
@@ -152,13 +240,6 @@ function ItemRow({ item, onUpdate, onDelete }: {
               {item.available ? "Visible" : "Hidden"}
             </span>
           </label>
-          <input
-            type="number"
-            value={item.sort_order}
-            onChange={(e) => onUpdate(item, { sort_order: Number(e.target.value) })}
-            title="Sort order (lower = first)"
-            className="w-20 rounded-lg border border-input bg-background px-2 py-1 text-right text-xs"
-          />
           <button
             onClick={() => onDelete(item)}
             className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1 text-xs text-destructive hover:bg-destructive/10"
