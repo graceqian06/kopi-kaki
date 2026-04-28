@@ -92,6 +92,14 @@ function SessionsPage() {
     return m;
   }, [signups, normHandle]);
 
+  const unpoll = async (signupId: string) => {
+    if (!confirm("Remove your request from this session?")) return;
+    const { error } = await supabase.from("session_signups").delete().eq("id", signupId);
+    if (error) { toast.error(error.message || "Could not remove request."); return; }
+    toast.success("Request removed.");
+    load();
+  };
+
   const join = async (session: Session) => {
     const parsed = signupSchema.safeParse({ name, telegram_handle: handle });
     if (!parsed.success) { toast.error(parsed.error.issues[0].message); return; }
