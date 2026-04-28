@@ -143,7 +143,8 @@ function SessionsPage() {
       g.get(key)!.sessions.push(s);
     }
     for (const v of g.values()) v.sessions.sort((a, b) => a.label.localeCompare(b.label));
-    return Array.from(g.values());
+    // Newest week first
+    return Array.from(g.values()).sort((a, b) => (b.year - a.year) || (b.week - a.week));
   }, [sessions]);
 
   return (
