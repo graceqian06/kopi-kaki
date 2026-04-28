@@ -15,7 +15,7 @@ export const Route = createFileRoute("/sessions")({
   component: SessionsPage,
 });
 
-type Session = { id: string; label: string; session_date: string; week_number: number; year: number; max_capacity: number };
+type Session = { id: string; label: string; session_date: string; week_number: number; year: number; max_capacity: number; special_drink: string };
 type Signup = { id: string; session_id: string; telegram_handle: string; status: string; sessions: { week_number: number; year: number } | null };
 
 const signupSchema = z.object({
