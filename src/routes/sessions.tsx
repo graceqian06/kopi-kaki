@@ -186,9 +186,13 @@ function SessionsPage() {
                   <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
                     sg.status === "accepted" ? "bg-primary/15 text-primary" :
                     sg.status === "rejected" ? "bg-destructive/15 text-destructive" :
+                    sg.status === "waitlisted" ? "bg-accent/30 text-foreground" :
                     "bg-secondary text-secondary-foreground"
                   }`}>
-                    {sg.status === "accepted" ? "Confirmed ✓" : sg.status === "rejected" ? "Not selected" : "Pending review"}
+                    {sg.status === "accepted" ? "Confirmed ✓" :
+                     sg.status === "rejected" ? "Not selected" :
+                     sg.status === "waitlisted" ? "Waitlisted" :
+                     "Pending review"}
                   </span>
                 </li>
               );
