@@ -317,7 +317,7 @@ function StatusBadge({ status }: { status: string }) {
   const cls =
     status === "accepted" || status === "ready" || status === "done"
       ? "bg-primary/15 text-primary"
-      : status === "rejected"
+      : status === "rejected" || status === "cancelled"
       ? "bg-destructive/15 text-destructive"
       : "bg-secondary text-secondary-foreground";
   return <span className={`rounded-full px-3 py-1 text-xs font-medium capitalize ${cls}`}>{status}</span>;
