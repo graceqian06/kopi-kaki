@@ -144,6 +144,25 @@ function SignupsPage() {
     return Array.from(g.values()).sort((a, b) => a.date.localeCompare(b.date));
   }, [sessions]);
 
+  const filteredSignups = useMemo(() => {
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const todayISO = today.toISOString().slice(0, 10);
+    const weekAhead = new Date(today); weekAhead.setDate(weekAhead.getDate() + 7);
+    const weekAheadISO = weekAhead.toISOString().slice(0, 10);
+
+    return signups.filter((s) => {
+      if (sessionFilter !== "all" && s.session_id !== sessionFilter) return false;
+      if (statusFilter !== "all" && s.status !== statusFilter) return false;
+      const date = s.sessions?.session_date;
+      if (!date && timeFilter !== "all") return false;
+      if (timeFilter === "upcoming" && date! < todayISO) return false;
+      if (timeFilter === "past" && date! >= todayISO) return false;
+      if (timeFilter === "today" && date !== todayISO) return false;
+      if (timeFilter === "week" && (date! < todayISO || date! >= weekAheadISO)) return false;
+      return true;
+    });
+  }, [signups, timeFilter, sessionFilter, statusFilter]);
+
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
