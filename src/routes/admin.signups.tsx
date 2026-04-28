@@ -348,27 +348,50 @@ function StatusBadge({ status }: { status: string }) {
   return <span className={`rounded-full px-3 py-1 text-xs font-medium capitalize ${cls}`}>{status}</span>;
 }
 
-function CreateWeekCard({ onCreate }: { onCreate: (mondayISO: string) => void }) {
+function CreateWeekCard({ onCreate }: { onCreate: (mondayISO: string, capacities: [number, number, number]) => void }) {
   const [date, setDate] = useState(nextMondayISO());
+  const [c1, setC1] = useState(6);
+  const [c2, setC2] = useState(6);
+  const [c3, setC3] = useState(6);
+  const slots: Array<{ label: string; value: number; set: (n: number) => void }> = [
+    { label: "8:00–8:30 PM", value: c1, set: setC1 },
+    { label: "8:30–9:00 PM", value: c2, set: setC2 },
+    { label: "9:00–9:30 PM", value: c3, set: setC3 },
+  ];
   return (
-    <div className="mt-6 flex flex-wrap items-end gap-3 rounded-2xl border border-border bg-card p-4">
-      <div className="flex-1 min-w-[200px]">
-        <label className="mb-1 block text-xs font-medium uppercase tracking-wider text-muted-foreground">Monday date</label>
-        <input
-          type="date"
-          value={date}
-          onChange={(e) => setDate(e.target.value)}
-          className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
-        />
+    <div className="mt-6 rounded-2xl border border-border bg-card p-4">
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="flex-1 min-w-[180px]">
+          <label className="mb-1 block text-xs font-medium uppercase tracking-wider text-muted-foreground">Monday date</label>
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
+          />
+        </div>
+        {slots.map((s) => (
+          <div key={s.label} className="w-28">
+            <label className="mb-1 block text-xs font-medium uppercase tracking-wider text-muted-foreground">{s.label}</label>
+            <input
+              type="number"
+              min={1}
+              max={50}
+              value={s.value}
+              onChange={(e) => s.set(Number(e.target.value))}
+              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
+            />
+          </div>
+        ))}
+        <button
+          onClick={() => onCreate(date, [c1, c2, c3])}
+          className="rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
+        >
+          Create week
+        </button>
       </div>
-      <button
-        onClick={() => onCreate(date)}
-        className="rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
-      >
-        Create week (3 slots)
-      </button>
-      <p className="basis-full text-xs text-muted-foreground">
-        Generates the three Monday slots: 8:00–8:30 PM, 8:30–9:00 PM, 9:00–9:30 PM. They start as draft — publish each one to make it visible to customers.
+      <p className="mt-3 text-xs text-muted-foreground">
+        Creates the three Monday slots with the capacities above. They start as draft — publish each one to make it visible to customers. You can edit capacity later.
       </p>
     </div>
   );
