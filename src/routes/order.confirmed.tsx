@@ -1,0 +1,63 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { z } from "zod";
+import { CheckCircle2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+
+export const Route = createFileRoute("/order/confirmed")({
+  validateSearch: z.object({ id: z.string() }),
+  head: () => ({ meta: [{ title: "Order confirmed" }] }),
+  component: ConfirmedPage,
+});
+
+type Order = { customer_name: string; drink: string; size: string; notes: string | null; status: string };
+
+function ConfirmedPage() {
+  const { id } = Route.useSearch();
+  const [order, setOrder] = useState<Order | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    supabase.from("orders").select("customer_name,drink,size,notes,status").eq("id", id).maybeSingle().then(({ data }) => {
+      setOrder(data as Order | null);
+      setLoading(false);
+    });
+  }, [id]);
+
+  return (
+    <main className="mx-auto max-w-xl px-4 py-16 text-center sm:px-6">
+      <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-secondary text-primary">
+        <CheckCircle2 className="h-8 w-8" />
+      </div>
+      <h1 className="text-4xl font-semibold">Order confirmed</h1>
+      <p className="mt-2 text-muted-foreground">Thanks! Your order is in the queue.</p>
+
+      {loading ? (
+        <div className="mt-8 h-32 animate-pulse rounded-2xl bg-muted" />
+      ) : order ? (
+        <div className="mt-8 rounded-2xl border border-border bg-card p-6 text-left">
+          <Row label="Name" value={order.customer_name} />
+          <Row label="Drink" value={`${order.drink} (${order.size})`} />
+          {order.notes && <Row label="Notes" value={order.notes} />}
+          <Row label="Status" value={<span className="capitalize">{order.status}</span>} />
+          <p className="mt-4 text-xs text-muted-foreground">Order #{id.slice(0, 8)}</p>
+        </div>
+      ) : (
+        <p className="mt-8 text-muted-foreground">Order not found.</p>
+      )}
+
+      <Link to="/" className="mt-8 inline-block rounded-full border border-border px-6 py-2.5 text-sm font-medium hover:bg-secondary">
+        Back to menu
+      </Link>
+    </main>
+  );
+}
+
+function Row({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="flex justify-between border-b border-border py-2 last:border-0">
+      <span className="text-sm text-muted-foreground">{label}</span>
+      <span className="font-medium">{value}</span>
+    </div>
+  );
+}

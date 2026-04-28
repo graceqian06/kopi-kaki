@@ -1,0 +1,212 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { z } from "zod";
+import { toast } from "sonner";
+import { Calendar, Users, Lock } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+
+export const Route = createFileRoute("/sessions")({
+  head: () => ({
+    meta: [
+      { title: "Weekly Sessions — Hearth & Bean" },
+      { name: "description", content: "Reserve a seat at one of our weekly tasting sessions." },
+    ],
+  }),
+  component: SessionsPage,
+});
+
+type Session = { id: string; label: string; session_date: string; week_number: number; year: number; max_capacity: number };
+type Signup = { id: string; session_id: string; telegram_handle: string; status: string; sessions: { week_number: number; year: number } | null };
+
+const signupSchema = z.object({
+  name: z.string().trim().min(1, "Enter your name").max(80),
+  telegram_handle: z.string().trim().min(2, "Enter your Telegram handle").max(40).regex(/^@?[A-Za-z0-9_]+$/, "Invalid Telegram handle"),
+});
+
+function SessionsPage() {
+  const [sessions, setSessions] = useState<Session[]>([]);
+  const [signups, setSignups] = useState<Signup[]>([]);
+  const [name, setName] = useState("");
+  const [handle, setHandle] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  const load = async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const [s1, s2] = await Promise.all([
+      supabase.from("sessions").select("*").gte("session_date", today).order("session_date"),
+      supabase.from("session_signups").select("id,session_id,telegram_handle,status,sessions(week_number,year)"),
+    ]);
+    setSessions((s1.data ?? []) as Session[]);
+    setSignups((s2.data ?? []) as unknown as Signup[]);
+    setLoading(false);
+  };
+
+  useEffect(() => { load(); }, []);
+
+  const normHandle = useMemo(() => handle.trim().replace(/^@/, "").toLowerCase(), [handle]);
+
+  // Map of session_id -> accepted count
+  const acceptedCount = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const s of signups) if (s.status === "accepted") m.set(s.session_id, (m.get(s.session_id) ?? 0) + 1);
+    return m;
+  }, [signups]);
+
+  // Weeks where THIS handle is locked out (was accepted in week N -> locked in N+1)
+  const lockedWeeks = useMemo(() => {
+    const set = new Set<string>(); // "year-week"
+    if (!normHandle) return set;
+    for (const s of signups) {
+      if (s.telegram_handle.replace(/^@/, "").toLowerCase() !== normHandle) continue;
+      if (s.status !== "accepted" || !s.sessions) continue;
+      const next = nextWeek(s.sessions.year, s.sessions.week_number);
+      set.add(`${next.year}-${next.week}`);
+    }
+    return set;
+  }, [signups, normHandle]);
+
+  const userSignupBySession = useMemo(() => {
+    const m = new Map<string, Signup>();
+    if (!normHandle) return m;
+    for (const s of signups) {
+      if (s.telegram_handle.replace(/^@/, "").toLowerCase() === normHandle) m.set(s.session_id, s);
+    }
+    return m;
+  }, [signups, normHandle]);
+
+  const join = async (session: Session) => {
+    const parsed = signupSchema.safeParse({ name, telegram_handle: handle });
+    if (!parsed.success) { toast.error(parsed.error.issues[0].message); return; }
+    const cleanHandle = parsed.data.telegram_handle.replace(/^@/, "");
+
+    if (lockedWeeks.has(`${session.year}-${session.week_number}`)) {
+      toast.error("You're locked out of this week (joined the previous week).");
+      return;
+    }
+    if ((acceptedCount.get(session.id) ?? 0) >= session.max_capacity) {
+      toast.error("This session is full.");
+      return;
+    }
+    if (userSignupBySession.has(session.id)) {
+      toast.error("You already requested this session.");
+      return;
+    }
+    const { error } = await supabase.from("session_signups").insert({
+      session_id: session.id,
+      name: parsed.data.name,
+      telegram_handle: "@" + cleanHandle,
+    });
+    if (error) { toast.error("Could not sign up."); return; }
+    toast.success("Signup submitted! Awaiting admin confirmation.");
+    load();
+  };
+
+  // Group sessions by week
+  const grouped = useMemo(() => {
+    const g = new Map<string, { year: number; week: number; sessions: Session[] }>();
+    for (const s of sessions) {
+      const key = `${s.year}-${s.week_number}`;
+      if (!g.has(key)) g.set(key, { year: s.year, week: s.week_number, sessions: [] });
+      g.get(key)!.sessions.push(s);
+    }
+    return Array.from(g.values());
+  }, [sessions]);
+
+  return (
+    <main className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
+      <h1 className="text-4xl font-semibold">Weekly Tasting Sessions</h1>
+      <p className="mt-2 max-w-xl text-muted-foreground">
+        Three sessions a week, six seats each. Once accepted, you'll skip the next week to give others a turn.
+      </p>
+
+      <div className="mt-8 grid gap-3 rounded-2xl border border-border bg-card p-5 sm:grid-cols-2">
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Your name"
+          maxLength={80}
+          className="rounded-lg border border-input bg-background px-4 py-2.5 outline-none ring-ring/30 focus:ring-2"
+        />
+        <input
+          value={handle}
+          onChange={(e) => setHandle(e.target.value)}
+          placeholder="@telegram_handle"
+          maxLength={40}
+          className="rounded-lg border border-input bg-background px-4 py-2.5 outline-none ring-ring/30 focus:ring-2"
+        />
+      </div>
+
+      {loading ? (
+        <div className="mt-8 h-40 animate-pulse rounded-2xl bg-muted" />
+      ) : (
+        <div className="mt-10 space-y-10">
+          {grouped.map((wk) => (
+            <section key={`${wk.year}-${wk.week}`}>
+              <h2 className="mb-4 flex items-center gap-2 text-2xl font-semibold">
+                Week {wk.week}
+                {lockedWeeks.has(`${wk.year}-${wk.week}`) && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-3 py-1 text-xs font-medium text-destructive">
+                    <Lock className="h-3 w-3" /> Locked for you
+                  </span>
+                )}
+              </h2>
+              <div className="grid gap-4 sm:grid-cols-3">
+                {wk.sessions.map((s) => {
+                  const taken = acceptedCount.get(s.id) ?? 0;
+                  const remaining = s.max_capacity - taken;
+                  const userStatus = userSignupBySession.get(s.id)?.status;
+                  const locked = lockedWeeks.has(`${s.year}-${s.week_number}`);
+                  const full = remaining <= 0;
+                  return (
+                    <div key={s.id} className="flex flex-col rounded-2xl border border-border bg-card p-5">
+                      <div className="mb-3 flex items-center gap-2 text-sm text-muted-foreground">
+                        <Calendar className="h-4 w-4" />
+                        {new Date(s.session_date).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}
+                      </div>
+                      <h3 className="font-display text-lg font-semibold">{s.label.split(" - ")[0]}</h3>
+                      <div className="mt-3 flex items-center gap-2 text-sm">
+                        <Users className="h-4 w-4 text-primary" />
+                        <span className="font-medium">{remaining}</span>
+                        <span className="text-muted-foreground">of {s.max_capacity} seats left</span>
+                      </div>
+                      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
+                        <div className="h-full bg-primary transition-all" style={{ width: `${(taken / s.max_capacity) * 100}%` }} />
+                      </div>
+                      <button
+                        onClick={() => join(s)}
+                        disabled={locked || full || !!userStatus}
+                        className="mt-4 rounded-full bg-primary py-2.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {userStatus === "accepted" ? "Accepted ✓" :
+                         userStatus === "rejected" ? "Rejected" :
+                         userStatus === "pending" ? "Pending review" :
+                         locked ? "Locked out" :
+                         full ? "Full" : "Request seat"}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
+    </main>
+  );
+}
+
+function nextWeek(year: number, week: number): { year: number; week: number } {
+  // Approximate: ISO weeks usually 52, occasionally 53. Good enough for short horizon.
+  const weeksInYear = isoWeeksInYear(year);
+  if (week + 1 > weeksInYear) return { year: year + 1, week: 1 };
+  return { year, week: week + 1 };
+}
+
+function isoWeeksInYear(year: number): number {
+  const d = new Date(Date.UTC(year, 11, 28));
+  const day = (d.getUTCDay() + 6) % 7;
+  d.setUTCDate(d.getUTCDate() - day + 3);
+  const firstThursday = new Date(Date.UTC(d.getUTCFullYear(), 0, 4));
+  const diff = (d.valueOf() - firstThursday.valueOf()) / 86400000;
+  return 1 + Math.round(diff / 7);
+}
