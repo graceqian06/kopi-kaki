@@ -297,7 +297,7 @@ function SignupsPage() {
         {filteredSignups.length === 0 && (
           <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center text-muted-foreground">No signups match these filters.</div>
         )}
-        {signups.map((s) => (
+        {filteredSignups.map((s) => (
           <div key={s.id} className="flex flex-wrap items-center gap-4 rounded-2xl border border-border bg-card p-4">
             <div className="flex-1 min-w-[200px]">
               <div className="font-medium">
