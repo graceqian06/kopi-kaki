@@ -3,7 +3,7 @@ import { useState } from "react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { DRINKS } from "@/lib/menu";
+import { useMenuItems } from "@/lib/menu";
 
 const searchSchema = z.object({
   drink: z.string().optional(),
