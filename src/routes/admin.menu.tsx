@@ -405,12 +405,27 @@ const ItemRow = memo(function ItemRow({ item, isFirst, isLast, onUpdate, onDelet
               ))
             )}
 
-            <button
-              onClick={addGroup}
-              className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-border px-3 py-1.5 text-[11px] text-muted-foreground hover:bg-secondary"
-            >
-              <Plus className="h-3 w-3" /> Add option group
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={addGroup}
+                className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-border px-3 py-1.5 text-[11px] text-muted-foreground hover:bg-secondary"
+              >
+                <Plus className="h-3 w-3" /> Add option group
+              </button>
+              <span className="text-[11px] text-muted-foreground">Quick add:</span>
+              <button
+                onClick={() => addPresetGroup("milk")}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary/40 px-3 py-1.5 text-[11px] font-medium text-foreground hover:bg-secondary"
+              >
+                <Plus className="h-3 w-3" /> Milk
+              </button>
+              <button
+                onClick={() => addPresetGroup("espresso")}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary/40 px-3 py-1.5 text-[11px] font-medium text-foreground hover:bg-secondary"
+              >
+                <Plus className="h-3 w-3" /> Espresso
+              </button>
+            </div>
           </div>
         </div>
       )}
