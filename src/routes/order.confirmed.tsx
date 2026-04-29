@@ -196,20 +196,3 @@ function statusLabel(status: string) {
     default: return status;
   }
 }
-
-// Notes are typically stored as "N shot(s) · rest" but customers/admins may
-// edit them freely. Try the structured format first; if that fails, scan for
-// any "N shot(s)" mention; otherwise return the raw note untouched.
-function parseNotes(notes: string | null): { shots: number | null; rest: string } {
-  if (!notes) return { shots: null, rest: "" };
-  const structured = notes.match(/^\s*(\d+)\s*shots?\s*(?:·\s*(.*))?$/i);
-  if (structured) {
-    return { shots: Number(structured[1]), rest: (structured[2] ?? "").trim() };
-  }
-  const loose = notes.match(/(\d+)\s*shots?/i);
-  if (loose) {
-    const rest = notes.replace(loose[0], "").replace(/^[\s·,-]+|[\s·,-]+$/g, "").trim();
-    return { shots: Number(loose[1]), rest };
-  }
-  return { shots: null, rest: notes.trim() };
-}
