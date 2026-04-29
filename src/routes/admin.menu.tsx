@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Plus, X, GripVertical, ArrowUp, ArrowDown, Settings2, ChevronDown, ChevronUp, Trash2, Check } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { fetchGroupsForMenuItem, type GroupWithChoices } from "@/lib/options";
+import { fetchGroupsForMenuItem, type GroupWithChoices, type OptionChoice } from "@/lib/options";
 
 export const Route = createFileRoute("/admin/menu")({
   component: MenuAdminPage,
@@ -24,7 +24,6 @@ function MenuAdminPage() {
   const [adding, setAdding] = useState(false);
 
   const load = async () => {
-    setLoading(true);
     const itemsRes = await supabase
       .from("menu_items")
       .select("id,name,description,price,available,sort_order")
@@ -35,11 +34,9 @@ function MenuAdminPage() {
   };
   useEffect(() => {
     load();
-    const channel = supabase
-      .channel("admin-menu")
-      .on("postgres_changes", { event: "*", schema: "public", table: "menu_items" }, () => load())
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    // No realtime subscription on menu_items: we apply optimistic updates locally.
+    // Realtime would just cause extra re-renders that fight in-flight edits.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const updateField = async (item: Item, patch: Partial<Item>) => {
@@ -156,7 +153,7 @@ function MenuAdminPage() {
   );
 }
 
-function ItemRow({ item, isFirst, isLast, onUpdate, onDelete, onMoveUp, onMoveDown, onDragStart, onDragEnd }: {
+const ItemRow = memo(function ItemRow({ item, isFirst, isLast, onUpdate, onDelete, onMoveUp, onMoveDown, onDragStart, onDragEnd }: {
   item: Item;
   isFirst: boolean;
   isLast: boolean;
@@ -174,38 +171,57 @@ function ItemRow({ item, isFirst, isLast, onUpdate, onDelete, onMoveUp, onMoveDo
   const [groups, setGroups] = useState<GroupWithChoices[]>([]);
   const [groupsLoading, setGroupsLoading] = useState(false);
 
-  const reloadGroups = async () => {
-    const g = await fetchGroupsForMenuItem(item.id);
-    setGroups(g);
-  };
+  // Sync local field state when the item prop changes (e.g. after server-side change)
+  useEffect(() => { setName(item.name); }, [item.name]);
+  useEffect(() => { setDesc(item.description); }, [item.description]);
+  useEffect(() => { setPrice(item.price.toFixed(2)); }, [item.price]);
 
   useEffect(() => {
     if (!expanded) return;
+    let cancelled = false;
     setGroupsLoading(true);
     fetchGroupsForMenuItem(item.id).then((g) => {
+      if (cancelled) return;
       setGroups(g);
       setGroupsLoading(false);
     });
-    const channel = supabase
-      .channel(`menu-item-options-${item.id}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "option_groups", filter: `menu_item_id=eq.${item.id}` }, () => reloadGroups())
-      .on("postgres_changes", { event: "*", schema: "public", table: "option_choices" }, () => reloadGroups())
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => { cancelled = true; };
   }, [expanded, item.id]);
+
+  // Optimistic local mutators — no refetch after writes.
+  const patchGroup = (groupId: string, patch: Partial<GroupWithChoices>) => {
+    setGroups((prev) => prev.map((g) => (g.id === groupId ? { ...g, ...patch } : g)));
+  };
+  const removeGroupLocal = (groupId: string) => {
+    setGroups((prev) => prev.filter((g) => g.id !== groupId));
+  };
+  const patchChoice = (groupId: string, choiceId: string, patch: Partial<OptionChoice>) => {
+    setGroups((prev) => prev.map((g) =>
+      g.id !== groupId ? g : { ...g, choices: g.choices.map((c) => (c.id === choiceId ? { ...c, ...patch } : c)) }
+    ));
+  };
+  const removeChoiceLocal = (groupId: string, choiceId: string) => {
+    setGroups((prev) => prev.map((g) =>
+      g.id !== groupId ? g : { ...g, choices: g.choices.filter((c) => c.id !== choiceId) }
+    ));
+  };
+  const addChoiceLocal = (groupId: string, choice: OptionChoice) => {
+    setGroups((prev) => prev.map((g) =>
+      g.id !== groupId ? g : { ...g, choices: [...g.choices, choice] }
+    ));
+  };
 
   const addGroup = async () => {
     const nextSort = (groups[groups.length - 1]?.sort_order ?? 0) + 10;
-    const { error } = await supabase.from("option_groups").insert({
+    const { data, error } = await supabase.from("option_groups").insert({
       menu_item_id: item.id,
       name: "New option group",
       selection_type: "single",
       required: false,
       sort_order: nextSort,
-    });
+    }).select("*").single();
     if (error) { toast.error(error.message); return; }
-    reloadGroups();
+    if (data) setGroups((prev) => [...prev, { ...(data as any), choices: [] }]);
   };
 
   return (
@@ -318,7 +334,15 @@ function ItemRow({ item, isFirst, isLast, onUpdate, onDelete, onMoveUp, onMoveDo
               <p className="text-xs text-muted-foreground italic">No customisation groups yet — add one below.</p>
             ) : (
               groups.map((g) => (
-                <GroupEditor key={g.id} group={g} reload={reloadGroups} />
+                <GroupEditor
+                  key={g.id}
+                  group={g}
+                  onPatch={(patch) => patchGroup(g.id, patch)}
+                  onDeleted={() => removeGroupLocal(g.id)}
+                  onChoicePatch={(choiceId, patch) => patchChoice(g.id, choiceId, patch)}
+                  onChoiceDeleted={(choiceId) => removeChoiceLocal(g.id, choiceId)}
+                  onChoiceAdded={(choice) => addChoiceLocal(g.id, choice)}
+                />
               ))
             )}
 
@@ -333,38 +357,51 @@ function ItemRow({ item, isFirst, isLast, onUpdate, onDelete, onMoveUp, onMoveDo
       )}
     </div>
   );
-}
+});
 
-function GroupEditor({ group, reload }: {
+const GroupEditor = memo(function GroupEditor({ group, onPatch, onDeleted, onChoicePatch, onChoiceDeleted, onChoiceAdded }: {
   group: GroupWithChoices;
-  reload: () => void;
+  onPatch: (patch: Partial<GroupWithChoices>) => void;
+  onDeleted: () => void;
+  onChoicePatch: (choiceId: string, patch: Partial<OptionChoice>) => void;
+  onChoiceDeleted: (choiceId: string) => void;
+  onChoiceAdded: (choice: OptionChoice) => void;
 }) {
   const [name, setName] = useState(group.name);
+  useEffect(() => { setName(group.name); }, [group.name]);
 
   const updateGroup = async (patch: Partial<GroupWithChoices>) => {
+    const prev = { name: group.name, selection_type: group.selection_type, required: group.required };
+    onPatch(patch); // optimistic
     const { choices: _c, ...rest } = patch as any;
     const { error } = await supabase.from("option_groups").update(rest).eq("id", group.id);
-    if (error) { toast.error(error.message); return; }
-    reload();
+    if (error) {
+      toast.error(error.message);
+      onPatch(prev as any); // rollback
+    }
   };
 
   const deleteGroup = async () => {
     if (!confirm(`Delete option group "${group.name}" from this drink?`)) return;
     const { error } = await supabase.from("option_groups").delete().eq("id", group.id);
     if (error) { toast.error(error.message); return; }
+    onDeleted();
     toast.success("Group deleted");
-    reload();
   };
 
   const addChoice = async () => {
-    const { error } = await supabase.from("option_choices").insert({
+    const nextSort = (group.choices[group.choices.length - 1]?.sort_order ?? 0) + 10;
+    const { data, error } = await supabase.from("option_choices").insert({
       group_id: group.id,
       label: "New option",
       price_delta: 0,
-      sort_order: (group.choices[group.choices.length - 1]?.sort_order ?? 0) + 10,
-    });
+      sort_order: nextSort,
+    }).select("*").single();
     if (error) { toast.error(error.message); return; }
-    reload();
+    if (data) {
+      const choice: OptionChoice = { ...(data as any), price_delta: Number((data as any).price_delta) };
+      onChoiceAdded(choice);
+    }
   };
 
   return (
@@ -401,7 +438,12 @@ function GroupEditor({ group, reload }: {
           <div className="text-xs italic text-muted-foreground">No options yet — add one below.</div>
         ) : (
           group.choices.map((c) => (
-            <ChoiceRow key={c.id} choice={c} reload={reload} />
+            <ChoiceRow
+              key={c.id}
+              choice={c}
+              onPatch={(patch) => onChoicePatch(c.id, patch)}
+              onDeleted={() => onChoiceDeleted(c.id)}
+            />
           ))
         )}
         <button onClick={addChoice} className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-border px-3 py-1.5 text-xs text-primary hover:bg-primary/5">
@@ -410,25 +452,31 @@ function GroupEditor({ group, reload }: {
       </div>
     </div>
   );
-}
+});
 
-function ChoiceRow({ choice, reload }: {
-  choice: { id: string; label: string; price_delta: number; is_default: boolean };
-  reload: () => void;
+const ChoiceRow = memo(function ChoiceRow({ choice, onPatch, onDeleted }: {
+  choice: OptionChoice;
+  onPatch: (patch: Partial<OptionChoice>) => void;
+  onDeleted: () => void;
 }) {
   const [label, setLabel] = useState(choice.label);
   const [price, setPrice] = useState(choice.price_delta.toFixed(2));
+  useEffect(() => { setLabel(choice.label); }, [choice.label]);
+  useEffect(() => { setPrice(choice.price_delta.toFixed(2)); }, [choice.price_delta]);
 
-  const update = async (patch: any) => {
+  const update = async (patch: Partial<OptionChoice>) => {
+    const prev: Partial<OptionChoice> = {
+      label: choice.label, price_delta: choice.price_delta, is_default: choice.is_default,
+    };
+    onPatch(patch); // optimistic
     const { error } = await supabase.from("option_choices").update(patch).eq("id", choice.id);
-    if (error) { toast.error(error.message); return; }
-    reload();
+    if (error) { toast.error(error.message); onPatch(prev); }
   };
   const del = async () => {
     if (!confirm("Delete this choice?")) return;
     const { error } = await supabase.from("option_choices").delete().eq("id", choice.id);
     if (error) { toast.error(error.message); return; }
-    reload();
+    onDeleted();
   };
 
   return (
@@ -465,7 +513,7 @@ function ChoiceRow({ choice, reload }: {
       </button>
     </div>
   );
-}
+});
 
 function AddDrawer({ existingIds, nextSort, onClose, onAdded }: {
   existingIds: string[];
