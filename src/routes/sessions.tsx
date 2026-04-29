@@ -158,8 +158,16 @@ function SessionsPage() {
       global: { headers: { "x-signup-token": token } },
       auth: { persistSession: false, autoRefreshToken: false },
     });
-    const { error } = await scoped.from("session_signups").delete().eq("id", signupId);
+    const { error, count } = await scoped
+      .from("session_signups")
+      .delete({ count: "exact" })
+      .eq("id", signupId);
     if (error) { toast.error(error.message || "Could not remove request."); return; }
+    if (!count) {
+      toast.error("Couldn't remove this request — it may already be locked or removed by an admin.");
+      loadPublic(); loadMine();
+      return;
+    }
     removeToken(signupId);
     toast.success("Request removed.");
     loadPublic(); loadMine();
