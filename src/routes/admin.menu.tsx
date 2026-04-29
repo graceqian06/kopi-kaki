@@ -210,7 +210,7 @@ function ItemRow({ item, isFirst, isLast, onUpdate, onDelete, onMoveUp, onMoveDo
   const [name, setName] = useState(item.name);
   const [desc, setDesc] = useState(item.description);
   const [price, setPrice] = useState(item.price.toFixed(2));
-  const [editingGroupId, setEditingGroupId] = useState<string | null>(null);
+  
 
   const attachedGroups = allGroups.filter((g) => attachedGroupIds.includes(g.id));
   const unattachedGroups = allGroups.filter((g) => !attachedGroupIds.includes(g.id));
