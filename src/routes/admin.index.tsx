@@ -179,6 +179,8 @@ function OrdersPage() {
         </div>
       </div>
 
+      <WeekPerformance orders={orders} />
+
       <div className="mt-6 space-y-3">
         {orders.length === 0 && <Empty text="No orders yet." />}
         {orders.map((o) => (
