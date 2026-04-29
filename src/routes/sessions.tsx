@@ -166,6 +166,10 @@ function SessionsPage() {
   };
 
   const join = async (session: Session) => {
+    if (session.signups_locked) {
+      toast.error("Signups are locked for this session.");
+      return;
+    }
     const parsed = signupSchema.safeParse({ name, telegram_handle: handle });
     if (!parsed.success) { toast.error(parsed.error.issues[0].message); return; }
 
@@ -183,7 +187,9 @@ function SessionsPage() {
       _telegram_handle: parsed.data.telegram_handle,
     });
     if (error) {
-      if (error.message?.includes("already signed up for another slot")) {
+      if (error.message?.includes("Signups are locked")) {
+        toast.error("Signups are locked for this session.");
+      } else if (error.message?.includes("already signed up for another slot")) {
         toast.error("You've already signed up for another slot this week.");
       } else if (error.code === "23505") {
         toast.error("You already have a request for this session.");
