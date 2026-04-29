@@ -114,7 +114,7 @@ function OrderPage() {
             onChange={(e) => setName(e.target.value)}
             maxLength={80}
             className="w-full rounded-lg border border-input bg-background px-4 py-2.5 outline-none ring-ring/30 focus:ring-2"
-            placeholder="e.g. Aria"
+            placeholder="e.g. Des"
           />
         </Field>
 
