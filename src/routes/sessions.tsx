@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Calendar, Users, Lock } from "lucide-react";
@@ -60,7 +60,7 @@ function SessionsPage() {
 
   const normHandle = useMemo(() => handle.trim().replace(/^@/, "").toLowerCase(), [handle]);
 
-  const loadPublic = async () => {
+  const loadPublic = useCallback(async () => {
     const today = new Date().toISOString().slice(0, 10);
     const [s1, c1] = await Promise.all([
       supabase.from("sessions").select("*").eq("published", true).gte("session_date", today).order("session_date"),
@@ -69,9 +69,9 @@ function SessionsPage() {
     setSessions((s1.data ?? []) as Session[]);
     setSeatCounts((c1.data ?? []) as SeatCount[]);
     setLoading(false);
-  };
+  }, []);
 
-  const loadMine = async () => {
+  const loadMine = useCallback(async () => {
     if (!normHandle) { setMySignups([]); setLockouts([]); return; }
     const [m1, l1] = await Promise.all([
       supabase.rpc("get_my_signups", { _handle: normHandle }),
@@ -79,7 +79,7 @@ function SessionsPage() {
     ]);
     setMySignups((m1.data ?? []) as MySignup[]);
     setLockouts((l1.data ?? []) as LockoutWeek[]);
-  };
+  }, [normHandle]);
 
   useEffect(() => {
     loadPublic();
@@ -100,9 +100,9 @@ function SessionsPage() {
       document.removeEventListener("visibilitychange", onVis);
       window.removeEventListener("focus", onVis);
     };
-  }, []);
+  }, [loadPublic, loadMine]);
 
-  useEffect(() => { loadMine(); }, [normHandle]);
+  useEffect(() => { loadMine(); }, [loadMine]);
 
   const acceptedCount = useMemo(() => {
     const m = new Map<string, number>();
