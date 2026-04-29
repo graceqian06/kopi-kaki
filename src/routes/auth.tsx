@@ -264,7 +264,7 @@ function AuthPage() {
 
               <p className="mt-4 text-center text-sm text-muted-foreground">
                 {mode === "signin" ? "Need an account?" : "Have an account?"}{" "}
-                <button onClick={() => setMode(mode === "signin" ? "signup" : "signin")} className="font-medium text-primary hover:underline">
+                <button type="button" onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setErrorMsg(null); }} className="font-medium text-primary hover:underline">
                   {mode === "signin" ? "Create one" : "Sign in"}
                 </button>
               </p>
@@ -273,7 +273,8 @@ function AuthPage() {
 
           <div className="mt-6 border-t border-border pt-4 text-center">
             <button
-              onClick={() => { setMode(mode === "otp" ? "signin" : "otp"); setOtpStage("email"); }}
+              type="button"
+              onClick={() => { setMode(mode === "otp" ? "signin" : "otp"); setOtpStage("email"); setOtpCode(""); setErrorMsg(null); }}
               className="text-xs font-medium text-muted-foreground hover:text-foreground hover:underline"
             >
               {mode === "otp" ? "Use password instead" : "Sign in with email code instead"}
