@@ -224,6 +224,65 @@ const ItemRow = memo(function ItemRow({ item, isFirst, isLast, onUpdate, onDelet
     if (data) setGroups((prev) => [...prev, { ...(data as any), choices: [] }]);
   };
 
+  const addPresetGroup = async (preset: "milk" | "espresso") => {
+    // Avoid duplicates
+    if (groups.some((g) => g.name.toLowerCase() === (preset === "milk" ? "milk" : "espresso shots"))) {
+      toast.error(`${preset === "milk" ? "Milk" : "Espresso"} group already exists`);
+      return;
+    }
+    const nextSort = (groups[groups.length - 1]?.sort_order ?? 0) + 10;
+    const config = preset === "milk"
+      ? {
+          name: "Milk",
+          selection_type: "single" as const,
+          required: true,
+          choices: [
+            { label: "Whole", price_delta: 0, is_default: true },
+            { label: "Skim", price_delta: 0, is_default: false },
+            { label: "Oat", price_delta: 0.8, is_default: false },
+            { label: "Almond", price_delta: 0.8, is_default: false },
+            { label: "Soy", price_delta: 0.8, is_default: false },
+          ],
+        }
+      : {
+          name: "Espresso shots",
+          selection_type: "single" as const,
+          required: true,
+          choices: [
+            { label: "Single", price_delta: 0, is_default: false },
+            { label: "Double", price_delta: 0, is_default: true },
+            { label: "Triple", price_delta: 1.0, is_default: false },
+            { label: "Decaf", price_delta: 0, is_default: false },
+          ],
+        };
+
+    const { data: groupData, error: groupErr } = await supabase.from("option_groups").insert({
+      menu_item_id: item.id,
+      name: config.name,
+      selection_type: config.selection_type,
+      required: config.required,
+      sort_order: nextSort,
+    }).select("*").single();
+    if (groupErr || !groupData) { toast.error(groupErr?.message ?? "Failed to add group"); return; }
+
+    const choiceRows = config.choices.map((c, idx) => ({
+      group_id: (groupData as any).id,
+      label: c.label,
+      price_delta: c.price_delta,
+      is_default: c.is_default,
+      sort_order: (idx + 1) * 10,
+    }));
+    const { data: choicesData, error: choicesErr } = await supabase
+      .from("option_choices").insert(choiceRows).select("*");
+    if (choicesErr) { toast.error(choicesErr.message); return; }
+
+    const choices: OptionChoice[] = ((choicesData ?? []) as any[])
+      .map((c) => ({ ...c, price_delta: Number(c.price_delta) }))
+      .sort((a, b) => a.sort_order - b.sort_order);
+    setGroups((prev) => [...prev, { ...(groupData as any), choices }]);
+    toast.success(`${config.name} options added`);
+  };
+
   return (
     <div className="rounded-2xl border border-border bg-card">
       {/* Collapsed header — click to expand */}
@@ -346,12 +405,27 @@ const ItemRow = memo(function ItemRow({ item, isFirst, isLast, onUpdate, onDelet
               ))
             )}
 
-            <button
-              onClick={addGroup}
-              className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-border px-3 py-1.5 text-[11px] text-muted-foreground hover:bg-secondary"
-            >
-              <Plus className="h-3 w-3" /> Add option group
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={addGroup}
+                className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-border px-3 py-1.5 text-[11px] text-muted-foreground hover:bg-secondary"
+              >
+                <Plus className="h-3 w-3" /> Add option group
+              </button>
+              <span className="text-[11px] text-muted-foreground">Quick add:</span>
+              <button
+                onClick={() => addPresetGroup("milk")}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary/40 px-3 py-1.5 text-[11px] font-medium text-foreground hover:bg-secondary"
+              >
+                <Plus className="h-3 w-3" /> Milk
+              </button>
+              <button
+                onClick={() => addPresetGroup("espresso")}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary/40 px-3 py-1.5 text-[11px] font-medium text-foreground hover:bg-secondary"
+              >
+                <Plus className="h-3 w-3" /> Espresso
+              </button>
+            </div>
           </div>
         </div>
       )}
