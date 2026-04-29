@@ -129,16 +129,21 @@ function SignupsPage() {
     load();
   };
 
-  // Update fields shared across the whole week (week_number, special_drink) on all 3 slots
+  // Update fields shared across the whole week (week_number, special_drink, signups_locked) on all 3 slots
   const updateWeekField = async (
     weekSessions: Session[],
-    patch: Partial<Pick<Session, "week_number" | "special_drink">>
+    patch: Partial<Pick<Session, "week_number" | "special_drink" | "signups_locked">>
   ) => {
     const ids = weekSessions.map((s) => s.id);
     const { error } = await supabase.from("sessions").update(patch).in("id", ids);
     if (error) { toast.error(error.message); return; }
     toast.success("Updated");
     load();
+  };
+
+  const toggleWeekLock = async (weekSessions: Session[]) => {
+    const anyLocked = weekSessions.some((s) => s.signups_locked);
+    await updateWeekField(weekSessions, { signups_locked: !anyLocked });
   };
 
   // Group sessions by week for display, sorting within each week by label so 8 PM comes before 9 PM
