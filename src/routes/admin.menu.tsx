@@ -294,6 +294,60 @@ function ItemRow({ item, isFirst, isLast, onUpdate, onDelete, onMoveUp, onMoveDo
           </button>
         </div>
       </div>
+
+      <div className="mt-3 border-t border-border pt-3">
+        <button
+          onClick={() => setExpanded((v) => !v)}
+          className="flex w-full items-center justify-between text-xs font-medium text-muted-foreground hover:text-foreground"
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <Settings2 className="h-3.5 w-3.5" />
+            Customisation options{" "}
+            <span className="rounded-full bg-secondary px-1.5 py-0.5 text-[10px] font-semibold text-foreground">
+              {attachedGroupIds.length}
+            </span>
+          </span>
+          {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+        </button>
+        {expanded && (
+          <div className="mt-3 space-y-2">
+            {allGroups.length === 0 ? (
+              <p className="text-xs text-muted-foreground">
+                No option groups yet.{" "}
+                <Link to="/admin/options" className="text-primary hover:underline">Create one in Options →</Link>
+              </p>
+            ) : (
+              <>
+                <p className="text-[11px] text-muted-foreground">
+                  Tick the option groups customers can pick from when ordering this drink.
+                </p>
+                <div className="grid gap-1.5 sm:grid-cols-2">
+                  {allGroups.map((g) => {
+                    const checked = attachedGroupIds.includes(g.id);
+                    return (
+                      <label key={g.id} className="flex items-center gap-2 rounded-lg border border-border px-2.5 py-1.5 text-xs hover:bg-secondary/50">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) => onToggleGroup(g.id, e.target.checked)}
+                        />
+                        <span className="flex-1 truncate font-medium">{g.name}</span>
+                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                          {g.selection_type === "single" ? "Pick 1" : "Multi"}
+                          {g.required ? " · req" : ""}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+                <Link to="/admin/options" className="inline-block text-[11px] text-primary hover:underline">
+                  Manage option groups & choices →
+                </Link>
+              </>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
