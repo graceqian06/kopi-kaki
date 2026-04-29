@@ -24,7 +24,6 @@ function MenuAdminPage() {
   const [adding, setAdding] = useState(false);
 
   const load = async () => {
-    setLoading(true);
     const itemsRes = await supabase
       .from("menu_items")
       .select("id,name,description,price,available,sort_order")
@@ -35,11 +34,9 @@ function MenuAdminPage() {
   };
   useEffect(() => {
     load();
-    const channel = supabase
-      .channel("admin-menu")
-      .on("postgres_changes", { event: "*", schema: "public", table: "menu_items" }, () => load())
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    // No realtime subscription on menu_items: we apply optimistic updates locally.
+    // Realtime would just cause extra re-renders that fight in-flight edits.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const updateField = async (item: Item, patch: Partial<Item>) => {
