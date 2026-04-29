@@ -611,6 +611,8 @@ function startOfWeek(d: Date): Date {
 
 type PriceMaps = {
   drinkPrice: Map<string, number>;
+  // Keyed by `${drinkName}|${choiceLabel}` (both lower-cased) so the same
+  // label (e.g. "2 shots") resolves to the right price for each drink.
   choicePrice: Map<string, number>;
 };
 
@@ -621,18 +623,29 @@ function WeekPerformance({ orders }: { orders: Order[] }) {
     let mounted = true;
     const load = async () => {
       const [{ data: items }, { data: choices }] = await Promise.all([
-        supabase.from("menu_items").select("name,price"),
-        supabase.from("option_choices").select("label,price_delta"),
+        supabase.from("menu_items").select("id,name,price"),
+        supabase
+          .from("option_choices")
+          .select("label,price_delta,option_groups(menu_item_id)"),
       ]);
       if (!mounted) return;
       const drinkPrice = new Map<string, number>();
-      for (const i of items ?? []) drinkPrice.set(i.name, Number(i.price));
+      const idToName = new Map<string, string>();
+      for (const i of items ?? []) {
+        drinkPrice.set(i.name, Number(i.price));
+        idToName.set(i.id, i.name);
+      }
       const choicePrice = new Map<string, number>();
-      for (const c of choices ?? []) {
-        const k = c.label.trim().toLowerCase();
-        const prev = choicePrice.get(k) ?? 0;
-        const v = Number(c.price_delta);
-        if (v > prev) choicePrice.set(k, v);
+      for (const c of (choices ?? []) as Array<{
+        label: string;
+        price_delta: number;
+        option_groups: { menu_item_id: string } | null;
+      }>) {
+        const itemId = c.option_groups?.menu_item_id;
+        const drinkName = itemId ? idToName.get(itemId) : undefined;
+        if (!drinkName) continue;
+        const k = `${drinkName.toLowerCase()}|${c.label.trim().toLowerCase()}`;
+        choicePrice.set(k, Number(c.price_delta));
       }
       setMaps({ drinkPrice, choicePrice });
     };
@@ -657,10 +670,12 @@ function WeekPerformance({ orders }: { orders: Order[] }) {
     );
     const orderRevenue = (o: Order) => {
       let total = maps?.drinkPrice.get(o.drink) ?? 0;
+      const drinkKey = o.drink.toLowerCase();
       const decoded = decodeNotes(o.notes);
       for (const sel of decoded.selections) {
         for (const lbl of sel.labels) {
-          total += maps?.choicePrice.get(lbl.trim().toLowerCase()) ?? 0;
+          const k = `${drinkKey}|${lbl.trim().toLowerCase()}`;
+          total += maps?.choicePrice.get(k) ?? 0;
         }
       }
       return total;
