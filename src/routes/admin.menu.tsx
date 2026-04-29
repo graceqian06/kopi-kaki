@@ -191,7 +191,7 @@ function MenuAdminPage() {
   );
 }
 
-function ItemRow({ item, isFirst, isLast, onUpdate, onDelete, onMoveUp, onMoveDown, onDragStart, onDragEnd }: {
+function ItemRow({ item, isFirst, isLast, onUpdate, onDelete, onMoveUp, onMoveDown, onDragStart, onDragEnd, allGroups, attachedGroupIds, onToggleGroup }: {
   item: Item;
   isFirst: boolean;
   isLast: boolean;
@@ -201,7 +201,11 @@ function ItemRow({ item, isFirst, isLast, onUpdate, onDelete, onMoveUp, onMoveDo
   onMoveDown: () => void;
   onDragStart: () => void;
   onDragEnd: () => void;
+  allGroups: OptionGroup[];
+  attachedGroupIds: string[];
+  onToggleGroup: (groupId: string, attach: boolean) => void;
 }) {
+  const [expanded, setExpanded] = useState(false);
   const [name, setName] = useState(item.name);
   const [desc, setDesc] = useState(item.description);
   const [price, setPrice] = useState(item.price.toFixed(2));
