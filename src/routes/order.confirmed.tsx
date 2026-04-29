@@ -45,7 +45,9 @@ function ConfirmedPage() {
       )
       .subscribe();
 
-    // Auto-retry every 2s until queue_number is present (no manual refresh needed)
+    // Auto-poll every 3s for status changes (realtime is the primary channel,
+    // polling is the safety net). Stops once the order reaches a terminal state.
+    const TERMINAL = new Set(["done", "cancelled"]);
     const interval = setInterval(async () => {
       if (cancelled) return clearInterval(interval);
       const { data } = await supabase
@@ -56,9 +58,9 @@ function ConfirmedPage() {
       if (cancelled) return;
       if (data) {
         setOrder(data as Order);
-        if (data.queue_number != null) clearInterval(interval);
+        if (TERMINAL.has(data.status)) clearInterval(interval);
       }
-    }, 2000);
+    }, 3000);
 
     return () => {
       cancelled = true;
@@ -98,6 +100,13 @@ function ConfirmedPage() {
             {!hasNumber && (
               <p className="mt-3 text-xs text-muted-foreground">Assigning your receipt number…</p>
             )}
+            <div
+              key={`status-${order.status}`}
+              className="mt-6 inline-flex items-center gap-2 rounded-full border border-border bg-background/60 px-4 py-1.5 text-sm font-medium animate-in fade-in slide-in-from-bottom-1 duration-300"
+            >
+              <span className={`h-2 w-2 rounded-full ${statusDot(order.status)} ${order.status === "ready" ? "animate-pulse" : ""}`} />
+              <span className="capitalize">{statusLabel(order.status)}</span>
+            </div>
           </div>
           <div className="mt-6 rounded-2xl border border-border bg-card p-6 text-left">
             <Row label="Name" value={order.customer_name} />
@@ -131,4 +140,26 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
       <span className="font-medium">{value}</span>
     </div>
   );
+}
+
+function statusDot(status: string) {
+  switch (status) {
+    case "pending": return "bg-muted-foreground";
+    case "preparing": return "bg-amber-500";
+    case "ready": return "bg-emerald-500";
+    case "done": return "bg-primary";
+    case "cancelled": return "bg-destructive";
+    default: return "bg-muted-foreground";
+  }
+}
+
+function statusLabel(status: string) {
+  switch (status) {
+    case "pending": return "Waiting in queue";
+    case "preparing": return "Being prepared";
+    case "ready": return "Ready for collection";
+    case "done": return "Collected";
+    case "cancelled": return "Cancelled";
+    default: return status;
+  }
 }
