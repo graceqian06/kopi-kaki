@@ -6,7 +6,6 @@ const navItems = [
   { to: "/", label: "Menu", exact: true },
   { to: "/order", label: "Order", exact: false },
   { to: "/sessions", label: "Sessions", exact: false },
-  { to: "/admin", label: "Admin", exact: false },
 ];
 
 export function Header() {
