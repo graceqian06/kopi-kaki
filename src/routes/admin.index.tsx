@@ -103,6 +103,21 @@ function OrdersPage() {
           >
             <RotateCcw className="h-3.5 w-3.5" /> Reset queue
           </button>
+          <button
+            onClick={async () => {
+              if (orders.length === 0) { toast.info("No orders to delete"); return; }
+              if (!confirm(`Delete ALL ${orders.length} orders and reset queue numbering? This cannot be undone.`)) return;
+              const { error: delErr } = await supabase.from("orders").delete().neq("id", "00000000-0000-0000-0000-000000000000");
+              if (delErr) { toast.error(delErr.message); return; }
+              const { error: resetErr } = await supabase.rpc("reset_order_queue");
+              if (resetErr) { toast.error(resetErr.message); return; }
+              toast.success("All orders deleted and queue reset");
+              load();
+            }}
+            className="inline-flex items-center gap-1.5 rounded-full border border-destructive/30 bg-destructive/5 px-3 py-1.5 text-xs font-medium text-destructive hover:bg-destructive/10"
+          >
+            <Trash2 className="h-3.5 w-3.5" /> Delete all
+          </button>
         </div>
       </div>
 
