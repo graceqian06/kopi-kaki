@@ -183,18 +183,22 @@ function OrdersPage() {
 
       <WeekPerformance orders={orders} />
 
-      <div className="mt-6 space-y-3">
-        {orders.length === 0 && <Empty text="No orders yet." />}
-        {orders.map((o) => (
-          <OrderRow
-            key={o.id}
-            order={o}
-            onChange={changeStatus}
-            onAudit={() => setAuditFor(o)}
-            onEdit={() => setEditing(o)}
-          />
-        ))}
-      </div>
+      <FilterBar
+        query={query}
+        onQueryChange={setQuery}
+        statusFilter={statusFilter}
+        onStatusChange={setStatusFilter}
+      />
+
+      <FilteredOrdersList
+        orders={orders}
+        query={query}
+        statusFilter={statusFilter}
+        onChange={changeStatus}
+        onAudit={(o) => setAuditFor(o)}
+        onEdit={(o) => setEditing(o)}
+        onClearFilters={() => { setQuery(""); setStatusFilter("all"); }}
+      />
 
       {auditFor && <AuditDrawer order={auditFor} onClose={() => setAuditFor(null)} />}
       {editing && <EditDrawer order={editing} onClose={() => setEditing(null)} onSave={saveEdit} />}
