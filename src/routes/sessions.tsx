@@ -20,7 +20,19 @@ type Signup = { id: string; session_id: string; telegram_handle: string; status:
 
 const signupSchema = z.object({
   name: z.string().trim().min(1, "Enter your name").max(80),
-  telegram_handle: z.string().trim().min(2, "Enter your Telegram handle").max(40).regex(/^@?[A-Za-z0-9_]+$/, "Invalid Telegram handle"),
+  telegram_handle: z
+    .string()
+    .trim()
+    .min(1, "Enter your Telegram handle")
+    .max(40)
+    .transform((v) => v.replace(/^@+/, ""))
+    .pipe(
+      z
+        .string()
+        .min(1, "Enter your Telegram handle")
+        .regex(/^[A-Za-z0-9_]+$/, "Invalid Telegram handle")
+    )
+    .transform((v) => "@" + v),
 });
 
 function SessionsPage() {
