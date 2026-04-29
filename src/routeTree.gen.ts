@@ -16,7 +16,6 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as OrderIndexRouteImport } from './routes/order.index'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
-import { Route as OrderReceiptRouteImport } from './routes/order.receipt'
 import { Route as OrderConfirmedRouteImport } from './routes/order.confirmed'
 import { Route as AdminTeamRouteImport } from './routes/admin.team'
 import { Route as AdminSignupsRouteImport } from './routes/admin.signups'
@@ -58,11 +57,6 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AdminRoute,
 } as any)
-const OrderReceiptRoute = OrderReceiptRouteImport.update({
-  id: '/receipt',
-  path: '/receipt',
-  getParentRoute: () => OrderRoute,
-} as any)
 const OrderConfirmedRoute = OrderConfirmedRouteImport.update({
   id: '/order/confirmed',
   path: '/order/confirmed',
@@ -100,7 +94,6 @@ export interface FileRoutesByFullPath {
   '/admin/signups': typeof AdminSignupsRoute
   '/admin/team': typeof AdminTeamRoute
   '/order/confirmed': typeof OrderConfirmedRoute
-  '/order/receipt': typeof OrderReceiptRoute
   '/admin/': typeof AdminIndexRoute
   '/order/': typeof OrderIndexRoute
 }
@@ -114,7 +107,6 @@ export interface FileRoutesByTo {
   '/admin/signups': typeof AdminSignupsRoute
   '/admin/team': typeof AdminTeamRoute
   '/order/confirmed': typeof OrderConfirmedRoute
-  '/order/receipt': typeof OrderReceiptRoute
   '/admin': typeof AdminIndexRoute
   '/order': typeof OrderIndexRoute
 }
@@ -130,7 +122,6 @@ export interface FileRoutesById {
   '/admin/signups': typeof AdminSignupsRoute
   '/admin/team': typeof AdminTeamRoute
   '/order/confirmed': typeof OrderConfirmedRoute
-  '/order/receipt': typeof OrderReceiptRoute
   '/admin/': typeof AdminIndexRoute
   '/order/': typeof OrderIndexRoute
 }
@@ -147,7 +138,6 @@ export interface FileRouteTypes {
     | '/admin/signups'
     | '/admin/team'
     | '/order/confirmed'
-    | '/order/receipt'
     | '/admin/'
     | '/order/'
   fileRoutesByTo: FileRoutesByTo
@@ -161,7 +151,6 @@ export interface FileRouteTypes {
     | '/admin/signups'
     | '/admin/team'
     | '/order/confirmed'
-    | '/order/receipt'
     | '/admin'
     | '/order'
   id:
@@ -176,7 +165,6 @@ export interface FileRouteTypes {
     | '/admin/signups'
     | '/admin/team'
     | '/order/confirmed'
-    | '/order/receipt'
     | '/admin/'
     | '/order/'
   fileRoutesById: FileRoutesById
@@ -241,13 +229,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/'
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
-    }
-    '/order/receipt': {
-      id: '/order/receipt'
-      path: '/receipt'
-      fullPath: '/order/receipt'
-      preLoaderRoute: typeof OrderReceiptRouteImport
-      parentRoute: typeof OrderRoute
     }
     '/order/confirmed': {
       id: '/order/confirmed'
