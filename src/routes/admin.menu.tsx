@@ -1,12 +1,14 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Plus, X, GripVertical, ArrowUp, ArrowDown } from "lucide-react";
+import { Plus, X, GripVertical, ArrowUp, ArrowDown, Settings2, ChevronDown, ChevronUp } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/admin/menu")({
   component: MenuAdminPage,
 });
+
+type OptionGroup = { id: string; name: string; required: boolean; selection_type: string };
 
 type Item = {
   id: string;
