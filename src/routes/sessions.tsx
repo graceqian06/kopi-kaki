@@ -9,7 +9,7 @@ export const Route = createFileRoute("/sessions")({
   head: () => ({
     meta: [
       { title: "Weekly Sessions — RC4 Coffee Academy" },
-      { name: "description", content: "Reserve a seat at one of our weekly tasting sessions." },
+      { name: "description", content: "Reserve a seat at one of our weekly sessions." },
     ],
   }),
   component: SessionsPage,
