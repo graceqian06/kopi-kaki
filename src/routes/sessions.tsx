@@ -150,21 +150,14 @@ function SessionsPage() {
       return;
     }
     if (!confirm("Remove your request from this session?")) return;
-    // Send the per-signup secret token so RLS can verify ownership
-    const { createClient } = await import("@supabase/supabase-js");
-    const url = import.meta.env.VITE_SUPABASE_URL as string;
-    const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
-    const scoped = createClient(url, key, {
-      global: { headers: { "x-signup-token": token } },
-      auth: { persistSession: false, autoRefreshToken: false },
+    // Use the secure backend delete function so token-owned removals don't depend on table RLS/count behavior.
+    const { data, error } = await supabase.rpc("delete_session_signup", {
+      _signup_id: signupId,
+      _owner_token: token,
     });
-    const { error, count } = await scoped
-      .from("session_signups")
-      .delete({ count: "exact" })
-      .eq("id", signupId);
     if (error) { toast.error(error.message || "Could not remove request."); return; }
-    if (!count) {
-      toast.error("Couldn't remove this request — it may already be locked or removed by an admin.");
+    if (data !== true) {
+      toast.error("Couldn't remove this request — it may already be locked, removed, or tied to another device.");
       loadPublic(); loadMine();
       return;
     }
