@@ -652,3 +652,115 @@ function Stat({ label, value, accent }: { label: string; value: string; accent?:
     </div>
   );
 }
+
+function FilterBar({
+  query, onQueryChange, statusFilter, onStatusChange,
+}: {
+  query: string;
+  onQueryChange: (v: string) => void;
+  statusFilter: "all" | OrderStatus;
+  onStatusChange: (v: "all" | OrderStatus) => void;
+}) {
+  return (
+    <div className="mt-6 flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-card p-3">
+      <div className="relative flex-1 min-w-[220px]">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <input
+          value={query}
+          onChange={(e) => onQueryChange(e.target.value)}
+          placeholder="Search by name, drink, queue # or notes…"
+          className="w-full rounded-lg border border-input bg-background py-2 pl-9 pr-9 text-sm outline-none ring-ring/30 focus:ring-2"
+        />
+        {query && (
+          <button
+            onClick={() => onQueryChange("")}
+            aria-label="Clear search"
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground hover:bg-secondary"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-1">
+        {(["all", ...ORDER_STATUSES] as const).map((s) => {
+          const active = statusFilter === s;
+          return (
+            <button
+              key={s}
+              onClick={() => onStatusChange(s)}
+              className={`rounded-full px-3 py-1.5 text-xs font-medium capitalize transition-colors ${
+                active
+                  ? "bg-primary text-primary-foreground"
+                  : "border border-border bg-background hover:bg-secondary"
+              }`}
+            >
+              {s}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function FilteredOrdersList({
+  orders, query, statusFilter, onChange, onAudit, onEdit, onClearFilters,
+}: {
+  orders: Order[];
+  query: string;
+  statusFilter: "all" | OrderStatus;
+  onChange: (o: Order, to: OrderStatus, note?: string) => void;
+  onAudit: (o: Order) => void;
+  onEdit: (o: Order) => void;
+  onClearFilters: () => void;
+}) {
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return orders.filter((o) => {
+      if (statusFilter !== "all" && o.status !== statusFilter) return false;
+      if (!q) return true;
+      const haystack = [
+        o.customer_name,
+        o.drink,
+        o.size,
+        o.notes ?? "",
+        o.queue_number != null ? `#${o.queue_number}` : "",
+        o.queue_number != null ? String(o.queue_number) : "",
+      ].join(" ").toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [orders, query, statusFilter]);
+
+  const filtersActive = query.trim() !== "" || statusFilter !== "all";
+
+  return (
+    <>
+      {filtersActive && (
+        <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
+          <span>
+            Showing <span className="font-medium text-foreground tabular-nums">{filtered.length}</span> of{" "}
+            <span className="tabular-nums">{orders.length}</span>
+          </span>
+          <button onClick={onClearFilters} className="rounded-full border border-border px-2.5 py-1 hover:bg-secondary">
+            Clear filters
+          </button>
+        </div>
+      )}
+      <div className="mt-4 space-y-3">
+        {orders.length === 0 && <Empty text="No orders yet." />}
+        {orders.length > 0 && filtered.length === 0 && (
+          <Empty text="No orders match your filters." />
+        )}
+        {filtered.map((o) => (
+          <OrderRow
+            key={o.id}
+            order={o}
+            onChange={onChange}
+            onAudit={() => onAudit(o)}
+            onEdit={() => onEdit(o)}
+          />
+        ))}
+      </div>
+    </>
+  );
+}
