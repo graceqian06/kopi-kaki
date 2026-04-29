@@ -4,6 +4,7 @@ import { z } from "zod";
 import { Search, Coffee, Ban, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { parseOrderNotes } from "@/lib/order-notes";
 
 const searchSchema = z.object({
   q: z.string().optional(),
@@ -141,22 +142,6 @@ function StatusPage() {
   );
 }
 
-// Notes are typically stored as "N shot(s) · rest" but customers/admins may
-// edit them freely. Try the structured format first; if that fails, scan for
-// any "N shot(s)" mention; otherwise return the raw note untouched.
-function parseNotes(notes: string | null): { shots: number | null; rest: string } {
-  if (!notes) return { shots: null, rest: "" };
-  const structured = notes.match(/^\s*(\d+)\s*shots?\s*(?:·\s*(.*))?$/i);
-  if (structured) {
-    return { shots: Number(structured[1]), rest: (structured[2] ?? "").trim() };
-  }
-  const loose = notes.match(/(\d+)\s*shots?/i);
-  if (loose) {
-    const rest = notes.replace(loose[0], "").replace(/^[\s·,-]+|[\s·,-]+$/g, "").trim();
-    return { shots: Number(loose[1]), rest };
-  }
-  return { shots: null, rest: notes.trim() };
-}
 
 function OrderCard({ order, onChanged }: { order: Order; onChanged: () => void }) {
   const cancelled = order.status === "cancelled";
@@ -190,7 +175,7 @@ function OrderCard({ order, onChanged }: { order: Order; onChanged: () => void }
     onChanged();
   };
 
-  const { shots, rest } = parseNotes(order.notes);
+  const { shots, milk, rest } = parseOrderNotes(order.notes);
   const isTemp = order.size === "Iced" || order.size === "Hot";
   return (
     <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
@@ -214,6 +199,11 @@ function OrderCard({ order, onChanged }: { order: Order; onChanged: () => void }
               {shots != null && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 font-medium tabular-nums">
                   {shots} shot{shots > 1 ? "s" : ""}
+                </span>
+              )}
+              {milk && (
+                <span className="inline-flex rounded-full bg-secondary px-2 py-0.5 font-medium">
+                  {milk} milk
                 </span>
               )}
             </div>
