@@ -237,11 +237,8 @@ const ItemRow = memo(function ItemRow({ item, isFirst, isLast, onUpdate, onDelet
           selection_type: "single" as const,
           required: true,
           choices: [
-            { label: "Whole", price_delta: 0, is_default: true },
-            { label: "Skim", price_delta: 0, is_default: false },
-            { label: "Oat", price_delta: 0.8, is_default: false },
-            { label: "Almond", price_delta: 0.8, is_default: false },
-            { label: "Soy", price_delta: 0.8, is_default: false },
+            { label: "Fresh milk", price_delta: 0, is_default: true },
+            { label: "Oat milk", price_delta: 1.0, is_default: false },
           ],
         }
       : {
@@ -249,10 +246,10 @@ const ItemRow = memo(function ItemRow({ item, isFirst, isLast, onUpdate, onDelet
           selection_type: "single" as const,
           required: true,
           choices: [
-            { label: "Single", price_delta: 0, is_default: false },
-            { label: "Double", price_delta: 0, is_default: true },
-            { label: "Triple", price_delta: 1.0, is_default: false },
-            { label: "Decaf", price_delta: 0, is_default: false },
+            { label: "1 shot", price_delta: 0, is_default: true },
+            { label: "2 shots", price_delta: 1.0, is_default: false },
+            { label: "3 shots", price_delta: 2.0, is_default: false },
+            { label: "4 shots", price_delta: 3.0, is_default: false },
           ],
         };
 
