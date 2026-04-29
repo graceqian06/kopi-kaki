@@ -61,17 +61,21 @@ function OrderPage() {
       }
       return {
         ...prev,
-        [group.id]: current.includes(label)
-          ? current.filter((l) => l !== label)
-          : [...current, label],
+        [group.id]: current.includes(label) ? current.filter((l) => l !== label) : [...current, label],
       };
     });
   };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selected) { toast.error("Pick a drink"); return; }
-    if (!name.trim()) { toast.error("Please enter your name"); return; }
+    if (!selected) {
+      toast.error("Pick a drink");
+      return;
+    }
+    if (!name.trim()) {
+      toast.error("Please enter your name");
+      return;
+    }
     // Validate required groups
     for (const g of groups) {
       if (g.required && (selection[g.id]?.length ?? 0) === 0) {
@@ -108,13 +112,13 @@ function OrderPage() {
       <p className="mt-2 text-muted-foreground">Pay at pickup. We'll text your name when it's ready.</p>
 
       <form onSubmit={submit} className="mt-8 space-y-6 rounded-2xl border border-border bg-card p-6 sm:p-8">
-        <Field label="Your name">
+        <Field label="Your Name">
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={80}
             className="w-full rounded-lg border border-input bg-background px-4 py-2.5 outline-none ring-ring/30 focus:ring-2"
-            placeholder="Your name"
+            placeholder="E.g. Des"
           />
         </Field>
 
@@ -133,7 +137,14 @@ function OrderPage() {
               >
                 <span className="font-medium">{d.name}</span>
                 <span className="text-sm text-muted-foreground">${d.price.toFixed(2)}</span>
-                <input type="radio" name="drink" value={d.id} checked={drink === d.id} onChange={() => setDrink(d.id)} className="sr-only" />
+                <input
+                  type="radio"
+                  name="drink"
+                  value={d.id}
+                  checked={drink === d.id}
+                  onChange={() => setDrink(d.id)}
+                  className="sr-only"
+                />
               </label>
             ))}
           </div>
@@ -147,7 +158,9 @@ function OrderPage() {
                 key={t}
                 onClick={() => setTemperature(t)}
                 className={`flex-1 rounded-lg border px-4 py-2.5 font-medium transition-colors ${
-                  temperature === t ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary/40"
+                  temperature === t
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border hover:border-primary/40"
                 }`}
               >
                 {t}
@@ -156,41 +169,46 @@ function OrderPage() {
           </div>
         </Field>
 
-        {!groupsLoading && groups.map((g) => {
-          const current = selection[g.id] ?? [];
-          const hint = g.choices.some((c) => c.price_delta > 0)
-            ? g.choices
-                .filter((c) => c.price_delta > 0)
-                .map((c) => `${c.label} +$${c.price_delta.toFixed(2)}`)
-                .join(" · ")
-            : undefined;
-          return (
-            <Field key={g.id} label={g.name + (g.required ? "" : " (optional)")} hint={hint}>
-              <div className={`grid gap-2 ${g.choices.length > 2 ? "sm:grid-cols-2" : "grid-cols-2"}`}>
-                {g.choices.map((c) => {
-                  const active = current.includes(c.label);
-                  return (
-                    <button
-                      type="button"
-                      key={c.id}
-                      onClick={() => toggleChoice(g, c.label)}
-                      className={`flex items-center justify-between gap-2 rounded-lg border px-4 py-2.5 text-left font-medium transition-colors ${
-                        active ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary/40"
-                      }`}
-                    >
-                      <span>{c.label}</span>
-                      {c.price_delta > 0 && (
-                        <span className={`text-xs font-normal ${active ? "text-primary-foreground/80" : "text-muted-foreground"}`}>
-                          +${c.price_delta.toFixed(2)}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </Field>
-          );
-        })}
+        {!groupsLoading &&
+          groups.map((g) => {
+            const current = selection[g.id] ?? [];
+            const hint = g.choices.some((c) => c.price_delta > 0)
+              ? g.choices
+                  .filter((c) => c.price_delta > 0)
+                  .map((c) => `${c.label} +$${c.price_delta.toFixed(2)}`)
+                  .join(" · ")
+              : undefined;
+            return (
+              <Field key={g.id} label={g.name + (g.required ? "" : " (optional)")} hint={hint}>
+                <div className={`grid gap-2 ${g.choices.length > 2 ? "sm:grid-cols-2" : "grid-cols-2"}`}>
+                  {g.choices.map((c) => {
+                    const active = current.includes(c.label);
+                    return (
+                      <button
+                        type="button"
+                        key={c.id}
+                        onClick={() => toggleChoice(g, c.label)}
+                        className={`flex items-center justify-between gap-2 rounded-lg border px-4 py-2.5 text-left font-medium transition-colors ${
+                          active
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-border hover:border-primary/40"
+                        }`}
+                      >
+                        <span>{c.label}</span>
+                        {c.price_delta > 0 && (
+                          <span
+                            className={`text-xs font-normal ${active ? "text-primary-foreground/80" : "text-muted-foreground"}`}
+                          >
+                            +${c.price_delta.toFixed(2)}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </Field>
+            );
+          })}
 
         <Field label="Notes (optional)">
           <textarea
@@ -220,7 +238,7 @@ function OrderPage() {
                       >
                         {label}
                       </span>
-                    ))
+                    )),
                   )}
                 </div>
               </div>
@@ -236,7 +254,7 @@ function OrderPage() {
                     <span className="tabular-nums">+${c.price_delta.toFixed(2)}</span>
                   </div>
                 );
-              })
+              }),
             )}
             <div className="mt-2 flex justify-between border-t border-border pt-2 font-medium">
               <span>Total</span>
