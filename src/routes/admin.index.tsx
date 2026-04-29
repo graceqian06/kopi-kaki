@@ -179,6 +179,8 @@ function OrdersPage() {
         </div>
       </div>
 
+      <WeekPerformance orders={orders} />
+
       <div className="mt-6 space-y-3">
         {orders.length === 0 && <Empty text="No orders yet." />}
         {orders.map((o) => (
@@ -530,5 +532,117 @@ function RecentOrdersTicker({ orders }: { orders: Order[] }) {
       <span className="tabular-nums">{recent}</span>
       <span className="hidden sm:inline">in last 60s</span>
     </span>
+  );
+}
+
+// Start of week (Monday 00:00 local time)
+function startOfWeek(d: Date): Date {
+  const x = new Date(d);
+  x.setHours(0, 0, 0, 0);
+  const day = x.getDay(); // 0=Sun..6=Sat
+  const diff = day === 0 ? -6 : 1 - day;
+  x.setDate(x.getDate() + diff);
+  return x;
+}
+
+type PriceMaps = {
+  drinkPrice: Map<string, number>;
+  choicePrice: Map<string, number>;
+};
+
+function WeekPerformance({ orders }: { orders: Order[] }) {
+  const [maps, setMaps] = useState<PriceMaps | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    const load = async () => {
+      const [{ data: items }, { data: choices }] = await Promise.all([
+        supabase.from("menu_items").select("name,price"),
+        supabase.from("option_choices").select("label,price_delta"),
+      ]);
+      if (!mounted) return;
+      const drinkPrice = new Map<string, number>();
+      for (const i of items ?? []) drinkPrice.set(i.name, Number(i.price));
+      const choicePrice = new Map<string, number>();
+      for (const c of choices ?? []) {
+        const k = c.label.trim().toLowerCase();
+        const prev = choicePrice.get(k) ?? 0;
+        const v = Number(c.price_delta);
+        if (v > prev) choicePrice.set(k, v);
+      }
+      setMaps({ drinkPrice, choicePrice });
+    };
+    load();
+    const channel = supabase
+      .channel("week-perf-prices")
+      .on("postgres_changes", { event: "*", schema: "public", table: "menu_items" }, load)
+      .on("postgres_changes", { event: "*", schema: "public", table: "option_choices" }, load)
+      .subscribe();
+    return () => {
+      mounted = false;
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
+  const stats = useMemo(() => {
+    const weekStart = startOfWeek(new Date());
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    const inWeek = orders.filter(
+      (o) => o.status !== "cancelled" && new Date(o.created_at) >= weekStart
+    );
+    const orderRevenue = (o: Order) => {
+      let total = maps?.drinkPrice.get(o.drink) ?? 0;
+      const decoded = decodeNotes(o.notes);
+      for (const sel of decoded.selections) {
+        for (const lbl of sel.labels) {
+          total += maps?.choicePrice.get(lbl.trim().toLowerCase()) ?? 0;
+        }
+      }
+      return total;
+    };
+    const weekRevenue = inWeek.reduce((s, o) => s + orderRevenue(o), 0);
+    const todayOrders = inWeek.filter((o) => new Date(o.created_at) >= todayStart);
+    const todayRevenue = todayOrders.reduce((s, o) => s + orderRevenue(o), 0);
+    const avg = inWeek.length > 0 ? weekRevenue / inWeek.length : 0;
+    return {
+      weekStart,
+      weekCount: inWeek.length,
+      weekRevenue,
+      todayCount: todayOrders.length,
+      todayRevenue,
+      avg,
+    };
+  }, [orders, maps]);
+
+  const fmt = (n: number) =>
+    `$${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const weekLabel = stats.weekStart.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+
+  return (
+    <div className="mt-6 rounded-2xl border border-border bg-card p-4 sm:p-5">
+      <div className="flex items-center justify-between">
+        <div>
+          <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">This week</div>
+          <div className="text-sm text-muted-foreground">Since Mon {weekLabel} · excludes cancelled</div>
+        </div>
+        {!maps && <div className="text-xs text-muted-foreground">Loading prices…</div>}
+      </div>
+      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat label="Revenue" value={fmt(stats.weekRevenue)} accent />
+        <Stat label="Orders" value={String(stats.weekCount)} />
+        <Stat label="Today" value={`${fmt(stats.todayRevenue)} · ${stats.todayCount}`} />
+        <Stat label="Avg / order" value={fmt(stats.avg)} />
+      </div>
+    </div>
+  );
+}
+
+function Stat({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
+  return (
+    <div className="rounded-xl bg-secondary/50 p-3">
+      <div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{label}</div>
+      <div className={`mt-1 font-display text-2xl font-semibold tabular-nums ${accent ? "text-primary" : ""}`}>{value}</div>
+    </div>
   );
 }
