@@ -1,10 +1,17 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useMenuItems } from "@/lib/menu";
-import { composeOrderNotes, extrasTotal, OAT_MILK_PRICE, SHOT_PRICE, type MilkChoice } from "@/lib/order-notes";
+import {
+  defaultSelection,
+  encodeSelectionToNotes,
+  selectionExtras,
+  useGroupsForMenuItem,
+  type GroupWithChoices,
+  type Selection,
+} from "@/lib/options";
 
 const searchSchema = z.object({
   drink: z.string().optional(),
@@ -16,15 +23,6 @@ export const Route = createFileRoute("/order/")({
   component: OrderPage,
 });
 
-const orderSchema = z.object({
-  customer_name: z.string().trim().min(1, "Please enter your name").max(80),
-  drink: z.string().min(1, "Pick a drink"),
-  temperature: z.enum(["Iced", "Hot"]),
-  shots: z.number().int().min(1).max(4),
-  milk: z.enum(["Oat", "Fresh"]),
-  notes: z.string().max(300).optional(),
-});
-
 function OrderPage() {
   const { drink: initialDrink } = Route.useSearch();
   const navigate = useNavigate();
@@ -34,8 +32,6 @@ function OrderPage() {
   const [name, setName] = useState("");
   const [drink, setDrink] = useState<string>(initialDrink ?? "");
   const [temperature, setTemperature] = useState<"Iced" | "Hot">("Hot");
-  const [shots, setShots] = useState<number>(1);
-  const [milk, setMilk] = useState<"Oat" | "Fresh">("Fresh");
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -45,25 +41,51 @@ function OrderPage() {
   }, [drinks, drink]);
 
   const selected = drinks.find((d) => d.id === drink) ?? drinks[0];
-  const extras = extrasTotal(shots, milk as MilkChoice);
+  const { groups, loading: groupsLoading } = useGroupsForMenuItem(selected?.id ?? null);
+
+  const [selection, setSelection] = useState<Selection>({});
+  // Reset selection when groups change (new drink picked)
+  useEffect(() => {
+    setSelection(defaultSelection(groups));
+  }, [groups]);
+
+  const extras = useMemo(() => selectionExtras(groups, selection), [groups, selection]);
   const total = (selected?.price ?? 0) + extras;
+
+  const toggleChoice = (group: GroupWithChoices, label: string) => {
+    setSelection((prev) => {
+      const current = prev[group.id] ?? [];
+      if (group.selection_type === "single") {
+        return { ...prev, [group.id]: current[0] === label && !group.required ? [] : [label] };
+      }
+      return {
+        ...prev,
+        [group.id]: current.includes(label)
+          ? current.filter((l) => l !== label)
+          : [...current, label],
+      };
+    });
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selected) { toast.error("Pick a drink"); return; }
-    const parsed = orderSchema.safeParse({ customer_name: name, drink, temperature, shots, milk, notes });
-    if (!parsed.success) {
-      toast.error(parsed.error.issues[0].message);
-      return;
+    if (!name.trim()) { toast.error("Please enter your name"); return; }
+    // Validate required groups
+    for (const g of groups) {
+      if (g.required && (selection[g.id]?.length ?? 0) === 0) {
+        toast.error(`Pick a ${g.name.toLowerCase()}`);
+        return;
+      }
     }
-    const combinedNotes = composeOrderNotes(parsed.data.shots, parsed.data.milk, parsed.data.notes ?? "");
+    const combinedNotes = encodeSelectionToNotes(groups, selection, notes);
     setSubmitting(true);
     const { data, error } = await supabase
       .from("orders")
       .insert({
-        customer_name: parsed.data.customer_name,
+        customer_name: name.trim().slice(0, 80),
         drink: selected.name,
-        size: parsed.data.temperature,
+        size: temperature,
         notes: combinedNotes,
       })
       .select("id")
@@ -130,52 +152,41 @@ function OrderPage() {
           </div>
         </Field>
 
-        <Field
-          label="Espresso shots"
-          hint={`First shot included · +$${SHOT_PRICE.toFixed(2)} per extra shot`}
-        >
-          <div className="flex gap-2">
-            {[1, 2, 3, 4].map((n) => (
-              <button
-                type="button"
-                key={n}
-                onClick={() => setShots(n)}
-                className={`flex-1 rounded-lg border px-4 py-2.5 font-medium tabular-nums transition-colors ${
-                  shots === n ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary/40"
-                }`}
-              >
-                {n}
-                {n > 1 && (
-                  <span className={`ml-1 text-xs font-normal ${shots === n ? "text-primary-foreground/80" : "text-muted-foreground"}`}>
-                    +${((n - 1) * SHOT_PRICE).toFixed(2)}
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
-        </Field>
-
-        <Field label="Milk" hint={`Oat milk +$${OAT_MILK_PRICE.toFixed(2)}`}>
-          <div className="flex gap-2">
-            {(["Fresh", "Oat"] as const).map((m) => (
-              <button
-                type="button"
-                key={m}
-                onClick={() => setMilk(m)}
-                className={`flex-1 rounded-lg border px-4 py-2.5 font-medium transition-colors ${
-                  milk === m ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary/40"
-                }`}
-              >
-                {m} milk
-                {m === "Oat" && (
-                  <span className={`ml-1 text-xs font-normal ${milk === m ? "text-primary-foreground/80" : "text-muted-foreground"}`}>
-                    +${OAT_MILK_PRICE.toFixed(2)}
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
-        </Field>
+        {!groupsLoading && groups.map((g) => {
+          const current = selection[g.id] ?? [];
+          const hint = g.choices.some((c) => c.price_delta > 0)
+            ? g.choices
+                .filter((c) => c.price_delta > 0)
+                .map((c) => `${c.label} +$${c.price_delta.toFixed(2)}`)
+                .join(" · ")
+            : undefined;
+          return (
+            <Field key={g.id} label={g.name + (g.required ? "" : " (optional)")} hint={hint}>
+              <div className={`grid gap-2 ${g.choices.length > 2 ? "sm:grid-cols-2" : "grid-cols-2"}`}>
+                {g.choices.map((c) => {
+                  const active = current.includes(c.label);
+                  return (
+                    <button
+                      type="button"
+                      key={c.id}
+                      onClick={() => toggleChoice(g, c.label)}
+                      className={`flex items-center justify-between gap-2 rounded-lg border px-4 py-2.5 text-left font-medium transition-colors ${
+                        active ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary/40"
+                      }`}
+                    >
+                      <span>{c.label}</span>
+                      {c.price_delta > 0 && (
+                        <span className={`text-xs font-normal ${active ? "text-primary-foreground/80" : "text-muted-foreground"}`}>
+                          +${c.price_delta.toFixed(2)}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </Field>
+          );
+        })}
 
         <Field label="Notes (optional)">
           <textarea
@@ -194,17 +205,17 @@ function OrderPage() {
               <span className="text-muted-foreground">{selected.name}</span>
               <span className="tabular-nums">${selected.price.toFixed(2)}</span>
             </div>
-            {shots > 1 && (
-              <div className="mt-1 flex justify-between">
-                <span className="text-muted-foreground">+{shots - 1} extra shot{shots - 1 > 1 ? "s" : ""}</span>
-                <span className="tabular-nums">${((shots - 1) * SHOT_PRICE).toFixed(2)}</span>
-              </div>
-            )}
-            {milk === "Oat" && (
-              <div className="mt-1 flex justify-between">
-                <span className="text-muted-foreground">Oat milk</span>
-                <span className="tabular-nums">${OAT_MILK_PRICE.toFixed(2)}</span>
-              </div>
+            {groups.map((g) =>
+              (selection[g.id] ?? []).map((label) => {
+                const c = g.choices.find((ch) => ch.label === label);
+                if (!c || c.price_delta === 0) return null;
+                return (
+                  <div key={`${g.id}-${label}`} className="mt-1 flex justify-between">
+                    <span className="text-muted-foreground">{c.label}</span>
+                    <span className="tabular-nums">+${c.price_delta.toFixed(2)}</span>
+                  </div>
+                );
+              })
             )}
             <div className="mt-2 flex justify-between border-t border-border pt-2 font-medium">
               <span>Total</span>
