@@ -63,9 +63,35 @@ function OrdersPage() {
   };
   useEffect(() => {
     load();
+    const mountedAt = Date.now();
     const channel = supabase
       .channel("admin-orders")
-      .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => load())
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "orders" },
+        (payload) => {
+          const o = payload.new as Order;
+          // Skip toasts for any rows that existed before this admin session opened
+          if (o?.created_at && new Date(o.created_at).getTime() >= mountedAt) {
+            const queue = o.queue_number != null ? `#${o.queue_number} · ` : "";
+            toast.success(`New order: ${o.customer_name}`, {
+              description: `${queue}${o.drink} (${o.size})`,
+              duration: 6000,
+            });
+          }
+          load();
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "orders" },
+        () => load()
+      )
+      .on(
+        "postgres_changes",
+        { event: "DELETE", schema: "public", table: "orders" },
+        () => load()
+      )
       .subscribe();
     const interval = setInterval(load, 5000);
     return () => {
