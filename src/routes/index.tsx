@@ -55,6 +55,18 @@ function MenuPage() {
   const menuResult = useMenuItems();
   const drinks = menuResult?.items ?? [];
 
+  if (!content) {
+    return (
+      <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16" aria-busy="true">
+        <div className="h-40 max-w-2xl animate-pulse rounded-2xl bg-card/60" />
+        <div className="mt-14 grid gap-4 sm:grid-cols-2">
+          <div className="h-32 rounded-2xl bg-card/60" />
+          <div className="h-32 rounded-2xl bg-card/60" />
+        </div>
+      </main>
+    );
+  }
+
   useEffect(() => {
     const load = () => fetchHomeContent().then(setContent);
     load();
