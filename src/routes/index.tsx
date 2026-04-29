@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { fetchMenuItems, useMenuItems } from "@/lib/menu";
+import { useMenuItems } from "@/lib/menu";
 import { ArrowRight, Coffee, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -27,20 +27,20 @@ const FALLBACK: SiteContent = {
 };
 
 async function fetchHomeContent() {
-  const { data } = await supabase
-    .from("site_content")
-    .select("hero_eyebrow,hero_headline,hero_headline_accent,hero_subheading,special_enabled,special_title,special_description,special_image_url")
-    .eq("id", "home")
-    .maybeSingle();
+  try {
+    const { data } = await supabase
+      .from("site_content")
+      .select("hero_eyebrow,hero_headline,hero_headline_accent,hero_subheading,special_enabled,special_title,special_description,special_image_url")
+      .eq("id", "home")
+      .maybeSingle();
 
-  return (data as SiteContent | null) ?? FALLBACK;
+    return (data as SiteContent | null) ?? FALLBACK;
+  } catch {
+    return FALLBACK;
+  }
 }
 
 export const Route = createFileRoute("/")({
-  loader: async () => {
-    const [content, menuItems] = await Promise.all([fetchHomeContent(), fetchMenuItems()]);
-    return { content, menuItems };
-  },
   head: () => ({
     meta: [
       { title: "Menu — RC4 Coffee Academy" },
@@ -51,21 +51,12 @@ export const Route = createFileRoute("/")({
 });
 
 function MenuPage() {
-  const initialData = Route.useLoaderData();
-  const [content, setContent] = useState<SiteContent>(initialData.content);
-  const menuResult = useMenuItems(initialData.menuItems);
+  const [content, setContent] = useState<SiteContent | null>(null);
+  const menuResult = useMenuItems();
   const drinks = menuResult?.items ?? [];
 
   useEffect(() => {
-    const load = () =>
-      supabase
-        .from("site_content")
-        .select("hero_eyebrow,hero_headline,hero_headline_accent,hero_subheading,special_enabled,special_title,special_description,special_image_url")
-        .eq("id", "home")
-        .maybeSingle()
-        .then(({ data }) => {
-          if (data) setContent(data as SiteContent);
-        });
+    const load = () => fetchHomeContent().then(setContent);
     load();
     const channel = supabase
       .channel("site-content-home")
