@@ -173,7 +173,7 @@ function SessionsPage() {
     <main className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
       <h1 className="text-4xl font-semibold">Weekly Sessions</h1>
       <p className="mt-2 max-w-xl text-muted-foreground">
-        Three sessions a week, six seats each. Once accepted, you'll skip the next week to give others a turn.
+        Poll for your session! You can only poll for one slot. Once accepted, you'll skip the next week to give others a chance!
       </p>
 
       <div className="mt-8 grid gap-3 rounded-2xl border border-border bg-card p-5 sm:grid-cols-2">
