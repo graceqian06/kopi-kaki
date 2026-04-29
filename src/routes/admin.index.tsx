@@ -537,17 +537,49 @@ function Empty({ text }: { text: string }) {
 }
 
 function RecentOrdersTicker({ orders }: { orders: Order[] }) {
-  // Tick every second so the rolling 60s window stays accurate
-  const [now, setNow] = useState(() => Date.now());
+  // Rolling queue of order timestamps within the last 60s, sorted ascending
+  // (oldest first). We only ever push new timestamps when `orders` changes
+  // and shift expired ones off the front — no full-array filter per tick.
+  const queueRef = useRef<number[]>([]);
+  const seenRef = useRef<Set<string>>(new Set());
+  const [recent, setRecent] = useState(0);
+
+  // Ingest new orders into the rolling queue
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000);
+    const cutoff = Date.now() - 60_000;
+    const seen = seenRef.current;
+    const queue = queueRef.current;
+    let added = false;
+    for (const o of orders) {
+      if (seen.has(o.id)) continue;
+      seen.add(o.id);
+      const t = new Date(o.created_at).getTime();
+      if (t >= cutoff) {
+        queue.push(t);
+        added = true;
+      }
+    }
+    if (added) {
+      // Maintain ascending order so expiry is a cheap shift from the front
+      queue.sort((a, b) => a - b);
+      setRecent(queue.length);
+    }
+  }, [orders]);
+
+  // Tick every second to expire timestamps that fell out of the 60s window
+  useEffect(() => {
+    const t = setInterval(() => {
+      const cutoff = Date.now() - 60_000;
+      const queue = queueRef.current;
+      let removed = 0;
+      while (queue.length > 0 && queue[0] < cutoff) {
+        queue.shift();
+        removed++;
+      }
+      if (removed > 0) setRecent(queue.length);
+    }, 1000);
     return () => clearInterval(t);
   }, []);
-
-  const recent = useMemo(
-    () => orders.filter((o) => now - new Date(o.created_at).getTime() < 60_000).length,
-    [orders, now]
-  );
 
   const active = recent > 0;
   return (
