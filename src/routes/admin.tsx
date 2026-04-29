@@ -50,45 +50,46 @@ function AdminGate() {
   return (
     <div className="min-h-screen bg-secondary/20">
       <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
-            <Link to="/admin" className="flex items-center gap-2 font-display text-lg font-semibold">
-              <Coffee className="h-5 w-5 text-primary" />
-              <span>RC4 Coffee Academy</span>
-              <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary-foreground">Admin</span>
-            </Link>
-          </div>
-          <div className="flex items-center gap-2">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6 sm:py-3">
+          <Link to="/admin" className="flex min-w-0 items-center gap-1.5 font-display text-base font-semibold sm:gap-2 sm:text-lg">
+            <Coffee className="h-5 w-5 shrink-0 text-primary" />
+            <span className="truncate">RC4 Coffee Academy</span>
+            <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary-foreground">Admin</span>
+          </Link>
+          <div className="flex shrink-0 items-center gap-2">
             <Link
               to="/"
               className="hidden items-center gap-1 rounded-full border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-secondary sm:inline-flex"
             >
               Customer view <ExternalLink className="h-3 w-3" />
             </Link>
-            <span className="hidden text-xs text-muted-foreground sm:inline">{user?.email}</span>
+            <span className="hidden text-xs text-muted-foreground md:inline">{user?.email}</span>
             <button
               onClick={signOut}
-              className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-medium hover:bg-secondary"
+              aria-label="Sign out"
+              className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1.5 text-xs font-medium hover:bg-secondary sm:px-3"
             >
-              <LogOut className="h-3.5 w-3.5" /> Sign out
+              <LogOut className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Sign out</span>
             </button>
           </div>
         </div>
-        <nav className="mx-auto flex max-w-6xl gap-1 px-4 sm:px-6">
-          {tabs.map((t) => {
-            const active = t.exact ? path === t.to : path.startsWith(t.to);
-            return (
-              <Link
-                key={t.to}
-                to={t.to}
-                className={`-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm font-medium transition-colors ${
-                  active ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <t.icon className="h-4 w-4" /> {t.label}
-              </Link>
-            );
-          })}
+        <nav className="mx-auto max-w-6xl overflow-x-auto px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:px-6">
+          <div className="flex min-w-max gap-1">
+            {tabs.map((t) => {
+              const active = t.exact ? path === t.to : path.startsWith(t.to);
+              return (
+                <Link
+                  key={t.to}
+                  to={t.to}
+                  className={`-mb-px flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors ${
+                    active ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <t.icon className="h-4 w-4" /> {t.label}
+                </Link>
+              );
+            })}
+          </div>
         </nav>
       </header>
       <Outlet />
