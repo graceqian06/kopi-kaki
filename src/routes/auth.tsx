@@ -153,6 +153,12 @@ function AuthPage() {
               : "The first account becomes admin."}
           </p>
 
+          {errorMsg && (
+            <div className="mt-4 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+              {errorMsg}
+            </div>
+          )}
+
           {mode === "otp" ? (
             otpStage === "email" ? (
               <form onSubmit={sendOtp} className="mt-6 space-y-3">
