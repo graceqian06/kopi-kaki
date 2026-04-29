@@ -51,12 +51,12 @@ export const Route = createFileRoute("/")({
 });
 
 function MenuPage() {
-  const [content, setContent] = useState<SiteContent | null>(null);
+  const [content, setContent] = useState<SiteContent>(FALLBACK);
   const menuResult = useMenuItems();
   const drinks = menuResult?.items ?? [];
 
   useEffect(() => {
-    const load = () => fetchHomeContent().then(setContent);
+    const load = () => fetchHomeContent().then((c) => { if (c) setContent(c); });
     load();
     const channel = supabase
       .channel("site-content-home")
@@ -64,18 +64,6 @@ function MenuPage() {
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, []);
-
-  if (!content) {
-    return (
-      <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16" aria-busy="true">
-        <div className="h-40 max-w-2xl animate-pulse rounded-2xl bg-card/60" />
-        <div className="mt-14 grid gap-4 sm:grid-cols-2">
-          <div className="h-32 rounded-2xl bg-card/60" />
-          <div className="h-32 rounded-2xl bg-card/60" />
-        </div>
-      </main>
-    );
-  }
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
