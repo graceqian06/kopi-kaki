@@ -45,7 +45,9 @@ function ConfirmedPage() {
       )
       .subscribe();
 
-    // Auto-retry every 2s until queue_number is present (no manual refresh needed)
+    // Auto-poll every 3s for status changes (realtime is the primary channel,
+    // polling is the safety net). Stops once the order reaches a terminal state.
+    const TERMINAL = new Set(["done", "cancelled"]);
     const interval = setInterval(async () => {
       if (cancelled) return clearInterval(interval);
       const { data } = await supabase
@@ -56,9 +58,9 @@ function ConfirmedPage() {
       if (cancelled) return;
       if (data) {
         setOrder(data as Order);
-        if (data.queue_number != null) clearInterval(interval);
+        if (TERMINAL.has(data.status)) clearInterval(interval);
       }
-    }, 2000);
+    }, 3000);
 
     return () => {
       cancelled = true;
