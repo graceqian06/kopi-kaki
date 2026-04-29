@@ -252,7 +252,7 @@ function SessionsPage() {
                       </span>
                     ) : (
                       <button
-                        onClick={() => unpoll(sg.id)}
+                        onClick={() => unpoll(sg.id, sessLocked)}
                         className="rounded-full border border-border px-2.5 py-0.5 text-xs font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive hover:border-destructive/40 transition-colors"
                       >
                         Unpoll
