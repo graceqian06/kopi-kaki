@@ -274,13 +274,43 @@ function OrderRow({
   );
 }
 
+function parseOrderNotes(notes: string | null): { shots: number | null; rest: string } {
+  if (!notes) return { shots: null, rest: "" };
+  const structured = notes.match(/^\s*(\d+)\s*shots?\s*(?:·\s*(.*))?$/i);
+  if (structured) return { shots: Number(structured[1]), rest: (structured[2] ?? "").trim() };
+  const loose = notes.match(/(\d+)\s*shots?/i);
+  if (loose) {
+    const rest = notes.replace(loose[0], "").replace(/^[\s·,-]+|[\s·,-]+$/g, "").trim();
+    return { shots: Number(loose[1]), rest };
+  }
+  return { shots: null, rest: notes.trim() };
+}
+
+function composeNotes(shots: number | null, rest: string): string | null {
+  const r = rest.trim();
+  if (shots != null && shots > 0) {
+    return r ? `${shots} shot${shots === 1 ? "" : "s"} · ${r}` : `${shots} shot${shots === 1 ? "" : "s"}`;
+  }
+  return r || null;
+}
+
 function EditDrawer({ order, onClose, onSave }: { order: Order; onClose: () => void; onSave: (p: Partial<Order>) => void }) {
   const menuResult = useMenuItems();
   const drinks = menuResult?.items ?? [];
+  const initial = parseOrderNotes(order.notes);
   const [customer_name, setName] = useState(order.customer_name);
   const [drink, setDrink] = useState(order.drink);
   const [size, setSize] = useState(order.size);
-  const [notes, setNotes] = useState(order.notes ?? "");
+  const [shots, setShots] = useState<number | null>(initial.shots);
+  const [restNotes, setRestNotes] = useState(initial.rest);
+
+  const adjustShots = (delta: number) => {
+    setShots((prev) => {
+      const base = prev ?? 0;
+      const next = Math.max(0, Math.min(6, base + delta));
+      return next === 0 ? null : next;
+    });
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" onClick={onClose}>
@@ -299,15 +329,51 @@ function EditDrawer({ order, onClose, onSave }: { order: Order; onClose: () => v
             </select>
           </Field>
           <Field label="Temperature">
-            <select value={size} onChange={(e) => setSize(e.target.value)} className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm">
-              <option>Iced</option><option>Hot</option>
-            </select>
+            <div className="grid grid-cols-2 gap-2">
+              {(["Hot", "Iced"] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => setSize(t)}
+                  className={`rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
+                    size === t ? "border-primary bg-primary/10 text-primary" : "border-input bg-background hover:bg-secondary"
+                  }`}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+          </Field>
+          <Field label="Espresso shots">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => adjustShots(-1)}
+                className="h-9 w-9 rounded-full border border-input text-lg font-medium hover:bg-secondary"
+                aria-label="Decrease shots"
+              >
+                −
+              </button>
+              <div className="flex min-w-[3rem] items-center justify-center gap-1 font-display text-lg font-semibold tabular-nums">
+                <Zap className="h-4 w-4 text-primary" />
+                {shots ?? 0}
+              </div>
+              <button
+                type="button"
+                onClick={() => adjustShots(1)}
+                className="h-9 w-9 rounded-full border border-input text-lg font-medium hover:bg-secondary"
+                aria-label="Increase shots"
+              >
+                +
+              </button>
+              <span className="text-xs text-muted-foreground">{shots == null ? "default" : `${shots} shot${shots === 1 ? "" : "s"}`}</span>
+            </div>
           </Field>
           <Field label="Notes">
-            <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm" />
+            <textarea value={restNotes} onChange={(e) => setRestNotes(e.target.value)} rows={3} className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm" />
           </Field>
           <button
-            onClick={() => onSave({ customer_name, drink, size, notes: notes.trim() || null })}
+            onClick={() => onSave({ customer_name, drink, size, notes: composeNotes(shots, restNotes) })}
             className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-primary py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90"
           >
             <Save className="h-4 w-4" /> Save changes
