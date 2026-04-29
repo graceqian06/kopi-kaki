@@ -266,6 +266,7 @@ export type Database = {
           created_at: string
           id: string
           name: string
+          owner_token: string
           session_id: string
           status: string
           telegram_handle: string
@@ -275,6 +276,7 @@ export type Database = {
           created_at?: string
           id?: string
           name: string
+          owner_token?: string
           session_id: string
           status?: string
           telegram_handle: string
@@ -284,6 +286,7 @@ export type Database = {
           created_at?: string
           id?: string
           name?: string
+          owner_token?: string
           session_id?: string
           status?: string
           telegram_handle?: string
