@@ -113,6 +113,45 @@ function OrdersPage() {
           <span className="text-sm text-muted-foreground">{orders.length} total</span>
           <button
             onClick={async () => {
+              const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+              const { data, error } = await supabase
+                .from("orders")
+                .select("*")
+                .gte("created_at", since)
+                .order("created_at", { ascending: false });
+              if (error) { toast.error(error.message); return; }
+              const rows = (data ?? []) as Order[];
+              if (rows.length === 0) { toast.info("No orders in the last 24 hours"); return; }
+              const headers = [
+                "queue_number","id","created_at","status","customer_name","drink","size","notes",
+                "preparing_at","ready_at","done_at","cancellation_requested","cancelled_at",
+              ];
+              const esc = (v: unknown) => {
+                if (v == null) return "";
+                const s = String(v).replace(/\r?\n/g, " ");
+                return /[",]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+              };
+              const csv = [
+                headers.join(","),
+                ...rows.map((r) => headers.map((h) => esc((r as Record<string, unknown>)[h])).join(",")),
+              ].join("\n");
+              const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = `orders-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.csv`;
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+              URL.revokeObjectURL(url);
+              toast.success(`Exported ${rows.length} order${rows.length === 1 ? "" : "s"}`);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-medium hover:bg-secondary"
+          >
+            <Download className="h-3.5 w-3.5" /> Export 24h CSV
+          </button>
+          <button
+            onClick={async () => {
               if (!confirm("Reset queue numbering back to 1? Existing orders keep their numbers; only future orders are affected.")) return;
               const { error } = await supabase.rpc("reset_order_queue");
               if (error) { toast.error(error.message); return; }
