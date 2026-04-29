@@ -75,9 +75,19 @@ function StatusPage() {
     setLoading(false);
   };
 
-  // Auto-lookup when ?q= is present
+  // Auto-lookup when ?q= is present, plus realtime + polling refresh
   useEffect(() => {
-    if (q) lookup(q);
+    if (!q) return;
+    lookup(q);
+    const channel = supabase
+      .channel(`status-${q}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => lookup(q))
+      .subscribe();
+    const interval = setInterval(() => lookup(q), 5000);
+    return () => {
+      clearInterval(interval);
+      supabase.removeChannel(channel);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);
 
