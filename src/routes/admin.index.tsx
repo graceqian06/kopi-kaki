@@ -54,6 +54,8 @@ function OrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [auditFor, setAuditFor] = useState<Order | null>(null);
   const [editing, setEditing] = useState<Order | null>(null);
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | OrderStatus>("all");
 
   const load = async () => {
     const { data } = await supabase.from("orders").select("*").order("created_at", { ascending: false });
