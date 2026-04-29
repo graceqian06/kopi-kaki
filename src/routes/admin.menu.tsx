@@ -216,110 +216,132 @@ function ItemRow({ item, isFirst, isLast, onUpdate, onDelete, onMoveUp, onMoveDo
   const unattachedGroups = allGroups.filter((g) => !attachedGroupIds.includes(g.id));
 
   return (
-    <div
-      draggable
-      onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; onDragStart(); }}
-      onDragEnd={onDragEnd}
-      className="rounded-2xl border border-border bg-card p-4"
-    >
-      <div className="flex flex-wrap items-start gap-3">
-        <div className="flex flex-col items-center gap-1 pt-1">
-          <span className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground" title="Drag to reorder">
-            <GripVertical className="h-4 w-4" />
-          </span>
+    <div className="rounded-2xl border border-border bg-card">
+      {/* Collapsed header — click to expand */}
+      <div className="flex items-center gap-2 p-3">
+        <span
+          draggable
+          onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; onDragStart(); }}
+          onDragEnd={onDragEnd}
+          className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground p-1"
+          title="Drag to reorder"
+        >
+          <GripVertical className="h-4 w-4" />
+        </span>
+        <div className="flex flex-col">
           <button onClick={onMoveUp} disabled={isFirst} title="Move up" className="rounded p-0.5 text-muted-foreground hover:bg-secondary disabled:opacity-30 disabled:hover:bg-transparent">
-            <ArrowUp className="h-3.5 w-3.5" />
+            <ArrowUp className="h-3 w-3" />
           </button>
           <button onClick={onMoveDown} disabled={isLast} title="Move down" className="rounded p-0.5 text-muted-foreground hover:bg-secondary disabled:opacity-30 disabled:hover:bg-transparent">
-            <ArrowDown className="h-3.5 w-3.5" />
+            <ArrowDown className="h-3 w-3" />
           </button>
         </div>
-        <div className="flex-1 min-w-[200px] space-y-2">
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            onBlur={() => name !== item.name && onUpdate(item, { name: name.trim() })}
-            placeholder="Drink name"
-            className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm font-medium"
-          />
-          <textarea
-            value={desc}
-            onChange={(e) => setDesc(e.target.value)}
-            onBlur={() => desc !== item.description && onUpdate(item, { description: desc.trim() })}
-            placeholder="Description"
-            rows={2}
-            className="w-full resize-none rounded-lg border border-input bg-background px-3 py-2 text-sm"
-          />
-        </div>
-        <div className="flex flex-col items-end gap-2">
-          <div className="flex items-center gap-1">
-            <span className="text-sm text-muted-foreground">$</span>
-            <input
-              type="number"
-              step="0.01"
-              min="0"
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-              onBlur={() => {
-                const v = Number(price);
-                if (!isNaN(v) && v !== item.price) onUpdate(item, { price: v });
-                else setPrice(item.price.toFixed(2));
-              }}
-              className="w-24 rounded-lg border border-input bg-background px-3 py-2 text-right text-sm font-medium"
-            />
-          </div>
-          <label className="flex items-center gap-2 text-xs">
-            <input type="checkbox" checked={item.available} onChange={(e) => onUpdate(item, { available: e.target.checked })} />
-            <span className={item.available ? "text-primary font-medium" : "text-muted-foreground"}>
-              {item.available ? "Visible" : "Hidden"}
-            </span>
-          </label>
-          <button onClick={() => onDelete(item)} className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1 text-xs text-destructive hover:bg-destructive/10">
-            <X className="h-3 w-3" /> Delete
-          </button>
-        </div>
-      </div>
-
-      <div className="mt-3 border-t border-border pt-3">
         <button
           onClick={() => setExpanded((v) => !v)}
-          className="flex w-full items-center justify-between text-xs font-medium text-muted-foreground hover:text-foreground"
+          className="flex flex-1 items-center gap-3 rounded-lg px-2 py-1.5 text-left hover:bg-secondary/50"
         >
-          <span className="inline-flex items-center gap-1.5">
-            <Settings2 className="h-3.5 w-3.5" />
-            Customisation options{" "}
-            <span className="rounded-full bg-secondary px-1.5 py-0.5 text-[10px] font-semibold text-foreground">
-              {attachedGroupIds.length}
+          <span className="flex-1 truncate text-sm font-medium">{item.name || <span className="text-muted-foreground italic">Untitled</span>}</span>
+          <span className="hidden sm:inline text-xs text-muted-foreground truncate max-w-[260px]">{item.description}</span>
+          <span className="text-sm font-semibold tabular-nums">${item.price.toFixed(2)}</span>
+          {attachedGroupIds.length > 0 && (
+            <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold text-foreground">
+              {attachedGroupIds.length} option{attachedGroupIds.length === 1 ? "" : "s"}
             </span>
-          </span>
-          {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+          )}
+          {!item.available && (
+            <span className="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-wider text-muted-foreground">Hidden</span>
+          )}
+          {expanded ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
         </button>
-        {expanded && (
-          <div className="mt-3 space-y-3">
-            <p className="text-[11px] text-muted-foreground">
-              Edit option groups for this drink. Changes apply globally — toggling a group on/off only affects whether this drink shows it.
-            </p>
+      </div>
 
-            {attachedGroups.length > 0 && (
-              <div className="space-y-2">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Attached to this drink</div>
-                {attachedGroups.map((g) => (
-                  <GroupEditor
-                    key={g.id}
-                    group={g}
-                    expanded={editingGroupId === g.id}
-                    onToggle={() => setEditingGroupId(editingGroupId === g.id ? null : g.id)}
-                    attached
-                    onDetach={() => onToggleGroup(g.id, false)}
-                    reload={reload}
-                  />
-                ))}
+      {/* Expanded body */}
+      {expanded && (
+        <div className="border-t border-border p-4 space-y-5">
+          {/* Item details */}
+          <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+            <div className="space-y-2">
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Item name</label>
+                <input
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  onBlur={() => name !== item.name && onUpdate(item, { name: name.trim() })}
+                  placeholder="Drink name"
+                  className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm font-medium"
+                />
               </div>
-            )}
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Description</label>
+                <textarea
+                  value={desc}
+                  onChange={(e) => setDesc(e.target.value)}
+                  onBlur={() => desc !== item.description && onUpdate(item, { description: desc.trim() })}
+                  placeholder="Description"
+                  rows={2}
+                  className="w-full resize-none rounded-lg border border-input bg-background px-3 py-2 text-sm"
+                />
+              </div>
+            </div>
+            <div className="flex flex-col items-end gap-2 sm:min-w-[140px]">
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Price</label>
+                <div className="flex items-center gap-1">
+                  <span className="text-sm text-muted-foreground">$</span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={price}
+                    onChange={(e) => setPrice(e.target.value)}
+                    onBlur={() => {
+                      const v = Number(price);
+                      if (!isNaN(v) && v !== item.price) onUpdate(item, { price: v });
+                      else setPrice(item.price.toFixed(2));
+                    }}
+                    className="w-24 rounded-lg border border-input bg-background px-3 py-2 text-right text-sm font-medium"
+                  />
+                </div>
+              </div>
+              <label className="flex items-center gap-2 text-xs">
+                <input type="checkbox" checked={item.available} onChange={(e) => onUpdate(item, { available: e.target.checked })} />
+                <span className={item.available ? "text-primary font-medium" : "text-muted-foreground"}>
+                  {item.available ? "Visible" : "Hidden"}
+                </span>
+              </label>
+              <button onClick={() => onDelete(item)} className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1 text-xs text-destructive hover:bg-destructive/10">
+                <X className="h-3 w-3" /> Delete item
+              </button>
+            </div>
+          </div>
 
+          {/* Customisation section */}
+          <div className="space-y-3 border-t border-border pt-4">
+            <div className="flex items-center justify-between">
+              <div className="inline-flex items-center gap-1.5 text-sm font-semibold">
+                <Settings2 className="h-4 w-4 text-primary" /> Customisation
+              </div>
+              <span className="text-[11px] text-muted-foreground">Edits apply globally to every drink using this group.</span>
+            </div>
+
+            {attachedGroups.length === 0 && unattachedGroups.length === 0 ? (
+              <p className="text-xs text-muted-foreground italic">No customisation groups yet — add one below.</p>
+            ) : null}
+
+            {/* Attached groups — always shown expanded with their choices */}
+            {attachedGroups.map((g) => (
+              <GroupEditor
+                key={g.id}
+                group={g}
+                onDetach={() => onToggleGroup(g.id, false)}
+                reload={reload}
+              />
+            ))}
+
+            {/* Available (unattached) groups */}
             {unattachedGroups.length > 0 && (
-              <div className="space-y-2">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Available groups</div>
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Add an existing group</div>
                 <div className="grid gap-1.5 sm:grid-cols-2">
                   {unattachedGroups.map((g) => (
                     <button
@@ -341,8 +363,8 @@ function ItemRow({ item, isFirst, isLast, onUpdate, onDelete, onMoveUp, onMoveDo
 
             <NewGroupInline reload={reload} attachToItemId={item.id} nextSort={(allGroups[allGroups.length - 1]?.sort_order ?? 0) + 10} />
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
