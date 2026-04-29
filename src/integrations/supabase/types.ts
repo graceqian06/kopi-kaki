@@ -403,6 +403,32 @@ export type Database = {
     }
     Functions: {
       demote_admin: { Args: { _user_id: string }; Returns: undefined }
+      get_my_lockout_weeks: {
+        Args: { _handle: string }
+        Returns: {
+          week: number
+          year: number
+        }[]
+      }
+      get_my_signups: {
+        Args: { _handle: string }
+        Returns: {
+          id: string
+          session_id: string
+          session_week: number
+          session_year: number
+          status: string
+          telegram_handle: string
+        }[]
+      }
+      get_session_seat_counts: {
+        Args: never
+        Returns: {
+          accepted_count: number
+          session_id: string
+          total_count: number
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
