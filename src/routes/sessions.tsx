@@ -20,7 +20,19 @@ type Signup = { id: string; session_id: string; telegram_handle: string; status:
 
 const signupSchema = z.object({
   name: z.string().trim().min(1, "Enter your name").max(80),
-  telegram_handle: z.string().trim().min(2, "Enter your Telegram handle").max(40).regex(/^@?[A-Za-z0-9_]+$/, "Invalid Telegram handle"),
+  telegram_handle: z
+    .string()
+    .trim()
+    .min(1, "Enter your Telegram handle")
+    .max(40)
+    .transform((v) => v.replace(/^@+/, ""))
+    .pipe(
+      z
+        .string()
+        .min(1, "Enter your Telegram handle")
+        .regex(/^[A-Za-z0-9_]+$/, "Invalid Telegram handle")
+    )
+    .transform((v) => "@" + v),
 });
 
 function SessionsPage() {
@@ -107,7 +119,7 @@ function SessionsPage() {
   const join = async (session: Session) => {
     const parsed = signupSchema.safeParse({ name, telegram_handle: handle });
     if (!parsed.success) { toast.error(parsed.error.issues[0].message); return; }
-    const cleanHandle = parsed.data.telegram_handle.replace(/^@/, "");
+    // schema already normalises to "@handle" (strips extra @ and re-prepends)
 
     if (lockedWeeks.has(`${session.year}-${session.week_number}`)) {
       toast.error("You're locked out of this week (joined the previous week).");
@@ -121,7 +133,7 @@ function SessionsPage() {
     const { data, error } = await supabase.from("session_signups").insert({
       session_id: session.id,
       name: parsed.data.name,
-      telegram_handle: "@" + cleanHandle,
+      telegram_handle: parsed.data.telegram_handle,
     }).select("status").single();
     if (error) {
       if (error.code === "23505") {
