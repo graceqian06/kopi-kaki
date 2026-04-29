@@ -15,7 +15,7 @@ export const Route = createFileRoute("/sessions")({
   component: SessionsPage,
 });
 
-type Session = { id: string; label: string; session_date: string; week_number: number; year: number; max_capacity: number; special_drink: string };
+type Session = { id: string; label: string; session_date: string; week_number: number; year: number; max_capacity: number; special_drink: string; signups_locked: boolean };
 type MySignup = { id: string; session_id: string; telegram_handle: string; status: string; session_year: number; session_week: number };
 type SeatCount = { session_id: string; accepted_count: number; total_count: number };
 type LockoutWeek = { year: number; week: number };
