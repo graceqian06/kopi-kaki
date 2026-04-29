@@ -314,7 +314,6 @@ function SignupsPage() {
           className="rounded-full border border-input bg-background px-3 py-1.5 text-xs"
         >
           <option value="all">All statuses</option>
-          <option value="pending">Pending</option>
           <option value="accepted">Accepted</option>
           <option value="waitlist">Waitlist</option>
           <option value="rejected">Rejected</option>
