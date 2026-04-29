@@ -119,7 +119,7 @@ function SessionsPage() {
   const join = async (session: Session) => {
     const parsed = signupSchema.safeParse({ name, telegram_handle: handle });
     if (!parsed.success) { toast.error(parsed.error.issues[0].message); return; }
-    const cleanHandle = parsed.data.telegram_handle.replace(/^@/, "");
+    // schema already normalises to "@handle" (strips extra @ and re-prepends)
 
     if (lockedWeeks.has(`${session.year}-${session.week_number}`)) {
       toast.error("You're locked out of this week (joined the previous week).");
