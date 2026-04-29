@@ -127,7 +127,11 @@ function SessionsPage() {
     try { localStorage.setItem(TOKENS_KEY, JSON.stringify(tokens)); } catch {}
   };
 
-  const unpoll = async (signupId: string) => {
+  const unpoll = async (signupId: string, sessionLocked: boolean) => {
+    if (sessionLocked) {
+      toast.error("Signups are locked for this session — message an admin if you need to drop out.");
+      return;
+    }
     const tokens = readTokens();
     const token = tokens[signupId];
     if (!token) {
