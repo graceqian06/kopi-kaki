@@ -4,7 +4,7 @@ import { z } from "zod";
 import { Search, Coffee, Ban, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { parseOrderNotes } from "@/lib/order-notes";
+import { decodeNotes } from "@/lib/options";
 
 const searchSchema = z.object({
   q: z.string().optional(),
@@ -175,7 +175,7 @@ function OrderCard({ order, onChanged }: { order: Order; onChanged: () => void }
     onChanged();
   };
 
-  const { shots, milk, rest } = parseOrderNotes(order.notes);
+  const { selections, freeText } = decodeNotes(order.notes);
   const isTemp = order.size === "Iced" || order.size === "Hot";
   return (
     <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
@@ -196,22 +196,19 @@ function OrderCard({ order, onChanged }: { order: Order; onChanged: () => void }
               ) : (
                 <span className="inline-flex rounded-full bg-secondary px-2 py-0.5 font-medium">{order.size}</span>
               )}
-              {shots != null && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 font-medium tabular-nums">
-                  {shots} shot{shots > 1 ? "s" : ""}
-                </span>
-              )}
-              {milk && (
-                <span className="inline-flex rounded-full bg-secondary px-2 py-0.5 font-medium">
-                  {milk} milk
-                </span>
+              {selections.flatMap((s) =>
+                s.labels.map((l) => (
+                  <span key={`${s.groupName}-${l}`} className="inline-flex rounded-full bg-secondary px-2 py-0.5 font-medium">
+                    {l}
+                  </span>
+                ))
               )}
             </div>
             <div className="mt-1.5 text-sm text-muted-foreground">
               {order.customer_name} · #{order.id.slice(0, 8)}
             </div>
-            {rest && (
-              <div className="mt-1 text-sm italic text-muted-foreground">"{rest}"</div>
+            {freeText && (
+              <div className="mt-1 text-sm italic text-muted-foreground">"{freeText}"</div>
             )}
           </div>
         </div>
