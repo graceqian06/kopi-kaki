@@ -16,7 +16,9 @@ export const Route = createFileRoute("/sessions")({
 });
 
 type Session = { id: string; label: string; session_date: string; week_number: number; year: number; max_capacity: number; special_drink: string };
-type Signup = { id: string; session_id: string; telegram_handle: string; status: string; sessions: { week_number: number; year: number } | null };
+type MySignup = { id: string; session_id: string; telegram_handle: string; status: string; session_year: number; session_week: number };
+type SeatCount = { session_id: string; accepted_count: number; total_count: number };
+type LockoutWeek = { year: number; week: number };
 
 const signupSchema = z.object({
   name: z.string().trim().min(1, "Enter your name").max(80),
@@ -37,12 +39,13 @@ const signupSchema = z.object({
 
 function SessionsPage() {
   const [sessions, setSessions] = useState<Session[]>([]);
-  const [signups, setSignups] = useState<Signup[]>([]);
+  const [seatCounts, setSeatCounts] = useState<SeatCount[]>([]);
+  const [mySignups, setMySignups] = useState<MySignup[]>([]);
+  const [lockouts, setLockouts] = useState<LockoutWeek[]>([]);
   const [name, setName] = useState("");
   const [handle, setHandle] = useState("");
   const [loading, setLoading] = useState(true);
 
-  // Restore saved name/handle so refresh preserves "Pending / Accepted" status
   useEffect(() => {
     try {
       const savedName = localStorage.getItem("rc4_name") ?? "";
@@ -55,86 +58,92 @@ function SessionsPage() {
   useEffect(() => { try { localStorage.setItem("rc4_name", name); } catch {} }, [name]);
   useEffect(() => { try { localStorage.setItem("rc4_handle", handle); } catch {} }, [handle]);
 
-  const load = async () => {
+  const normHandle = useMemo(() => handle.trim().replace(/^@/, "").toLowerCase(), [handle]);
+
+  const loadPublic = async () => {
     const today = new Date().toISOString().slice(0, 10);
-    const [s1, s2] = await Promise.all([
+    const [s1, c1] = await Promise.all([
       supabase.from("sessions").select("*").eq("published", true).gte("session_date", today).order("session_date"),
-      supabase.from("session_signups").select("id,session_id,telegram_handle,status,sessions(week_number,year)"),
+      supabase.rpc("get_session_seat_counts"),
     ]);
     setSessions((s1.data ?? []) as Session[]);
-    setSignups((s2.data ?? []) as unknown as Signup[]);
+    setSeatCounts((c1.data ?? []) as SeatCount[]);
     setLoading(false);
   };
 
+  const loadMine = async () => {
+    if (!normHandle) { setMySignups([]); setLockouts([]); return; }
+    const [m1, l1] = await Promise.all([
+      supabase.rpc("get_my_signups", { _handle: normHandle }),
+      supabase.rpc("get_my_lockout_weeks", { _handle: normHandle }),
+    ]);
+    setMySignups((m1.data ?? []) as MySignup[]);
+    setLockouts((l1.data ?? []) as LockoutWeek[]);
+  };
+
   useEffect(() => {
-    load();
-    // Realtime: refresh whenever sessions or signups change anywhere
+    loadPublic();
     const channel = supabase
       .channel("sessions-public")
-      .on("postgres_changes", { event: "*", schema: "public", table: "session_signups" }, () => load())
-      .on("postgres_changes", { event: "*", schema: "public", table: "sessions" }, () => load())
+      .on("postgres_changes", { event: "*", schema: "public", table: "session_signups" }, () => { loadPublic(); loadMine(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "sessions" }, () => loadPublic())
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, []);
 
-  const normHandle = useMemo(() => handle.trim().replace(/^@/, "").toLowerCase(), [handle]);
+  useEffect(() => { loadMine(); }, [normHandle]);
 
-  // Map of session_id -> accepted count
   const acceptedCount = useMemo(() => {
     const m = new Map<string, number>();
-    for (const s of signups) if (s.status === "accepted") m.set(s.session_id, (m.get(s.session_id) ?? 0) + 1);
+    for (const c of seatCounts) m.set(c.session_id, c.accepted_count);
     return m;
-  }, [signups]);
+  }, [seatCounts]);
 
-  // Weeks where THIS handle is locked out (was accepted in week N -> locked in N+1)
   const lockedWeeks = useMemo(() => {
-    const set = new Set<string>(); // "year-week"
-    if (!normHandle) return set;
-    for (const s of signups) {
-      if (s.telegram_handle.replace(/^@/, "").toLowerCase() !== normHandle) continue;
-      if (s.status !== "accepted" || !s.sessions) continue;
-      const next = nextWeek(s.sessions.year, s.sessions.week_number);
-      set.add(`${next.year}-${next.week}`);
-    }
+    const set = new Set<string>();
+    for (const l of lockouts) set.add(`${l.year}-${l.week}`);
     return set;
-  }, [signups, normHandle]);
+  }, [lockouts]);
 
   const userSignupBySession = useMemo(() => {
-    const m = new Map<string, Signup>();
-    if (!normHandle) return m;
-    for (const s of signups) {
-      if (s.telegram_handle.replace(/^@/, "").toLowerCase() === normHandle) m.set(s.session_id, s);
-    }
+    const m = new Map<string, MySignup>();
+    for (const s of mySignups) m.set(s.session_id, s);
     return m;
-  }, [signups, normHandle]);
+  }, [mySignups]);
 
   const unpoll = async (signupId: string) => {
     if (!confirm("Remove your request from this session?")) return;
-    const { error } = await supabase.from("session_signups").delete().eq("id", signupId);
+    // Send the user's handle as a header so RLS can verify ownership
+    const { createClient } = await import("@supabase/supabase-js");
+    const url = import.meta.env.VITE_SUPABASE_URL as string;
+    const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
+    const scoped = createClient(url, key, {
+      global: { headers: { "x-signup-handle": normHandle } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { error } = await scoped.from("session_signups").delete().eq("id", signupId);
     if (error) { toast.error(error.message || "Could not remove request."); return; }
     toast.success("Request removed.");
-    load();
+    loadPublic(); loadMine();
   };
 
   const join = async (session: Session) => {
     const parsed = signupSchema.safeParse({ name, telegram_handle: handle });
     if (!parsed.success) { toast.error(parsed.error.issues[0].message); return; }
-    // schema already normalises to "@handle" (strips extra @ and re-prepends)
 
     if (lockedWeeks.has(`${session.year}-${session.week_number}`)) {
       toast.error("You're locked out of this week (joined the previous week).");
       return;
     }
-    // Note: full sessions still allow signup → user is waitlisted by the DB trigger.
     if (userSignupBySession.has(session.id)) {
       toast.error("You already requested this session.");
       return;
     }
-    const { data, error } = await supabase.from("session_signups").insert({
+    const { error } = await supabase.from("session_signups").insert({
       session_id: session.id,
       name: parsed.data.name,
       telegram_handle: parsed.data.telegram_handle,
-    }).select("status").single();
+    });
     if (error) {
       if (error.code === "23505") {
         toast.error("You already have a request for this session.");
@@ -145,17 +154,10 @@ function SessionsPage() {
       }
       return;
     }
-    if (data?.status === "accepted") {
-      toast.success("Confirmed! Your seat is reserved 🎉");
-    } else if (data?.status === "waitlisted") {
-      toast.success("You're on the waitlist — we'll let you know if a seat opens.");
-    } else {
-      toast.success("Signup submitted!");
-    }
-    load();
+    toast.success("Signup submitted!");
+    loadPublic(); loadMine();
   };
 
-  // Group sessions by week
   const grouped = useMemo(() => {
     const g = new Map<string, { year: number; week: number; special: string; sessions: Session[] }>();
     for (const s of sessions) {
@@ -164,7 +166,6 @@ function SessionsPage() {
       g.get(key)!.sessions.push(s);
     }
     for (const v of g.values()) v.sessions.sort((a, b) => a.label.localeCompare(b.label));
-    // Newest week first
     return Array.from(g.values()).sort((a, b) => (b.year - a.year) || (b.week - a.week));
   }, [sessions]);
 
@@ -192,7 +193,6 @@ function SessionsPage() {
         />
       </div>
 
-      {/* Your status — visible whenever a handle is entered/remembered */}
       {normHandle && userSignupBySession.size > 0 && (
         <div className="mt-4 rounded-2xl border border-border bg-card p-4">
           <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Your requests</div>
@@ -301,20 +301,4 @@ function SessionsPage() {
       )}
     </main>
   );
-}
-
-function nextWeek(year: number, week: number): { year: number; week: number } {
-  // Approximate: ISO weeks usually 52, occasionally 53. Good enough for short horizon.
-  const weeksInYear = isoWeeksInYear(year);
-  if (week + 1 > weeksInYear) return { year: year + 1, week: 1 };
-  return { year, week: week + 1 };
-}
-
-function isoWeeksInYear(year: number): number {
-  const d = new Date(Date.UTC(year, 11, 28));
-  const day = (d.getUTCDay() + 6) % 7;
-  d.setUTCDate(d.getUTCDate() - day + 3);
-  const firstThursday = new Date(Date.UTC(d.getUTCFullYear(), 0, 4));
-  const diff = (d.valueOf() - firstThursday.valueOf()) / 86400000;
-  return 1 + Math.round(diff / 7);
 }
