@@ -275,26 +275,6 @@ function OrderRow({
   );
 }
 
-function parseOrderNotes(notes: string | null): { shots: number | null; rest: string } {
-  if (!notes) return { shots: null, rest: "" };
-  const structured = notes.match(/^\s*(\d+)\s*shots?\s*(?:·\s*(.*))?$/i);
-  if (structured) return { shots: Number(structured[1]), rest: (structured[2] ?? "").trim() };
-  const loose = notes.match(/(\d+)\s*shots?/i);
-  if (loose) {
-    const rest = notes.replace(loose[0], "").replace(/^[\s·,-]+|[\s·,-]+$/g, "").trim();
-    return { shots: Number(loose[1]), rest };
-  }
-  return { shots: null, rest: notes.trim() };
-}
-
-function composeNotes(shots: number | null, rest: string): string | null {
-  const r = rest.trim();
-  if (shots != null && shots > 0) {
-    return r ? `${shots} shot${shots === 1 ? "" : "s"} · ${r}` : `${shots} shot${shots === 1 ? "" : "s"}`;
-  }
-  return r || null;
-}
-
 function EditDrawer({ order, onClose, onSave }: { order: Order; onClose: () => void; onSave: (p: Partial<Order>) => void }) {
   const menuResult = useMenuItems();
   const drinks = menuResult?.items ?? [];
@@ -303,6 +283,7 @@ function EditDrawer({ order, onClose, onSave }: { order: Order; onClose: () => v
   const [drink, setDrink] = useState(order.drink);
   const [size, setSize] = useState(order.size);
   const [shots, setShots] = useState<number | null>(initial.shots);
+  const [milk, setMilk] = useState<MilkChoice>(initial.milk);
   const [restNotes, setRestNotes] = useState(initial.rest);
 
   const adjustShots = (delta: number) => {
@@ -367,14 +348,37 @@ function EditDrawer({ order, onClose, onSave }: { order: Order; onClose: () => v
               >
                 +
               </button>
-              <span className="text-xs text-muted-foreground">{shots == null ? "default" : `${shots} shot${shots === 1 ? "" : "s"}`}</span>
+              <span className="text-xs text-muted-foreground">
+                {shots == null ? "default" : `${shots} shot${shots === 1 ? "" : "s"}`}
+                {shots != null && shots > 1 && <> · +${(shots - 1).toFixed(2)}</>}
+              </span>
+            </div>
+          </Field>
+          <Field label="Milk">
+            <div className="grid grid-cols-3 gap-2">
+              {([
+                { val: null, label: "Default" },
+                { val: "Fresh" as const, label: "Fresh" },
+                { val: "Oat" as const, label: "Oat (+$1)" },
+              ]).map((opt) => (
+                <button
+                  key={opt.label}
+                  type="button"
+                  onClick={() => setMilk(opt.val)}
+                  className={`rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
+                    milk === opt.val ? "border-primary bg-primary/10 text-primary" : "border-input bg-background hover:bg-secondary"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
             </div>
           </Field>
           <Field label="Notes">
             <textarea value={restNotes} onChange={(e) => setRestNotes(e.target.value)} rows={3} className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm" />
           </Field>
           <button
-            onClick={() => onSave({ customer_name, drink, size, notes: composeNotes(shots, restNotes) })}
+            onClick={() => onSave({ customer_name, drink, size, notes: composeOrderNotes(shots, milk, restNotes) })}
             className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-primary py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90"
           >
             <Save className="h-4 w-4" /> Save changes
