@@ -201,16 +201,33 @@ function OrderPage() {
 
         {selected && (
           <div className="rounded-xl border border-border bg-secondary/40 p-4 text-sm">
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">{selected.name}</span>
-              <span className="tabular-nums">${selected.price.toFixed(2)}</span>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="font-medium">{selected.name}</div>
+                <div className="mt-1 flex flex-wrap gap-1.5">
+                  <span className="inline-flex rounded-full bg-background px-2 py-0.5 text-xs font-medium">
+                    {temperature}
+                  </span>
+                  {groups.flatMap((g) =>
+                    (selection[g.id] ?? []).map((label) => (
+                      <span
+                        key={`${g.id}-${label}`}
+                        className="inline-flex rounded-full bg-background px-2 py-0.5 text-xs font-medium"
+                      >
+                        {label}
+                      </span>
+                    ))
+                  )}
+                </div>
+              </div>
+              <span className="tabular-nums text-muted-foreground">${selected.price.toFixed(2)}</span>
             </div>
             {groups.map((g) =>
               (selection[g.id] ?? []).map((label) => {
                 const c = g.choices.find((ch) => ch.label === label);
                 if (!c || c.price_delta === 0) return null;
                 return (
-                  <div key={`${g.id}-${label}`} className="mt-1 flex justify-between">
+                  <div key={`extra-${g.id}-${label}`} className="mt-1 flex justify-between">
                     <span className="text-muted-foreground">{c.label}</span>
                     <span className="tabular-nums">+${c.price_delta.toFixed(2)}</span>
                   </div>
