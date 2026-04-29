@@ -20,17 +20,28 @@ export function useMenuItems() {
 
   useEffect(() => {
     let mounted = true;
-    supabase
-      .from("menu_items")
-      .select("id,name,description,price,available,sort_order")
-      .eq("available", true)
-      .order("sort_order", { ascending: true })
-      .then(({ data }) => {
-        if (!mounted) return;
-        setItems(((data ?? []) as MenuItem[]).map((d) => ({ ...d, price: Number(d.price) })));
-        setLoading(false);
-      });
-    return () => { mounted = false; };
+    const load = () => {
+      supabase
+        .from("menu_items")
+        .select("id,name,description,price,available,sort_order")
+        .eq("available", true)
+        .order("sort_order", { ascending: true })
+        .then(({ data }) => {
+          if (!mounted) return;
+          setItems(((data ?? []) as MenuItem[]).map((d) => ({ ...d, price: Number(d.price) })));
+          setLoading(false);
+        });
+    };
+    load();
+    // Live-update when admins add, edit, hide, or remove items
+    const channel = supabase
+      .channel("menu-items-public")
+      .on("postgres_changes", { event: "*", schema: "public", table: "menu_items" }, load)
+      .subscribe();
+    return () => {
+      mounted = false;
+      supabase.removeChannel(channel);
+    };
   }, []);
 
   return { items, loading };
