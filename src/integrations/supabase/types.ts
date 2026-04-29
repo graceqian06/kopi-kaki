@@ -14,39 +14,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      menu_item_option_groups: {
-        Row: {
-          group_id: string
-          menu_item_id: string
-          sort_order: number
-        }
-        Insert: {
-          group_id: string
-          menu_item_id: string
-          sort_order?: number
-        }
-        Update: {
-          group_id?: string
-          menu_item_id?: string
-          sort_order?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "menu_item_option_groups_group_id_fkey"
-            columns: ["group_id"]
-            isOneToOne: false
-            referencedRelation: "option_groups"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "menu_item_option_groups_menu_item_id_fkey"
-            columns: ["menu_item_id"]
-            isOneToOne: false
-            referencedRelation: "menu_items"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       menu_items: {
         Row: {
           available: boolean
@@ -125,6 +92,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          menu_item_id: string
           name: string
           required: boolean
           selection_type: string
@@ -134,6 +102,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          menu_item_id: string
           name: string
           required?: boolean
           selection_type?: string
@@ -143,13 +112,22 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          menu_item_id?: string
           name?: string
           required?: boolean
           selection_type?: string
           sort_order?: number
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "option_groups_menu_item_id_fkey"
+            columns: ["menu_item_id"]
+            isOneToOne: false
+            referencedRelation: "menu_items"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       order_audit_log: {
         Row: {

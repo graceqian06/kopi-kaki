@@ -42,28 +42,24 @@ export async function fetchAllOptions(): Promise<{ groups: GroupWithChoices[] }>
 }
 
 export async function fetchGroupsForMenuItem(menuItemId: string): Promise<GroupWithChoices[]> {
-  const { data: links } = await supabase
-    .from("menu_item_option_groups")
-    .select("group_id, sort_order")
+  const { data: groups } = await supabase
+    .from("option_groups")
+    .select("*")
     .eq("menu_item_id", menuItemId)
     .order("sort_order");
-  const ids = (links ?? []).map((l: any) => l.group_id as string);
+  const ids = ((groups ?? []) as OptionGroup[]).map((g) => g.id);
   if (ids.length === 0) return [];
-  const [{ data: groups }, { data: choices }] = await Promise.all([
-    supabase.from("option_groups").select("*").in("id", ids),
-    supabase.from("option_choices").select("*").in("group_id", ids).order("sort_order"),
-  ]);
+  const { data: choices } = await supabase
+    .from("option_choices")
+    .select("*")
+    .in("group_id", ids)
+    .order("sort_order");
   const byGroup: Record<string, OptionChoice[]> = {};
   ((choices ?? []) as any[]).forEach((c) => {
     const choice: OptionChoice = { ...c, price_delta: Number(c.price_delta) };
     (byGroup[choice.group_id] ||= []).push(choice);
   });
-  const groupMap: Record<string, OptionGroup> = {};
-  ((groups ?? []) as OptionGroup[]).forEach((g) => { groupMap[g.id] = g; });
-  // Preserve link sort order
-  return ids
-    .filter((id) => groupMap[id])
-    .map((id) => ({ ...groupMap[id], choices: byGroup[id] ?? [] }));
+  return ((groups ?? []) as OptionGroup[]).map((g) => ({ ...g, choices: byGroup[g.id] ?? [] }));
 }
 
 export function useGroupsForMenuItem(menuItemId: string | null | undefined) {
