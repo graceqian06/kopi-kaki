@@ -316,6 +316,7 @@ function SignupsPage() {
           <option value="all">All statuses</option>
           <option value="pending">Pending</option>
           <option value="accepted">Accepted</option>
+          <option value="waitlist">Waitlist</option>
           <option value="rejected">Rejected</option>
         </select>
         <span className="ml-auto text-xs text-muted-foreground">{filteredSignups.length} of {signups.length}</span>
