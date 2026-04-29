@@ -297,9 +297,9 @@ function EditDrawer({ order, onClose, onSave }: { order: Order; onClose: () => v
               {drinks.map((d) => <option key={d.id} value={d.name}>{d.name}</option>)}
             </select>
           </Field>
-          <Field label="Size">
+          <Field label="Temperature">
             <select value={size} onChange={(e) => setSize(e.target.value)} className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm">
-              <option>S</option><option>M</option><option>L</option>
+              <option>Iced</option><option>Hot</option>
             </select>
           </Field>
           <Field label="Notes">

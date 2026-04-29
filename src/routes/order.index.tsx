@@ -18,7 +18,8 @@ export const Route = createFileRoute("/order/")({
 const orderSchema = z.object({
   customer_name: z.string().trim().min(1, "Please enter your name").max(80),
   drink: z.string().min(1, "Pick a drink"),
-  size: z.enum(["S", "M", "L"]),
+  temperature: z.enum(["Iced", "Hot"]),
+  shots: z.number().int().min(1).max(4),
   notes: z.string().max(300).optional(),
 });
 
@@ -30,7 +31,8 @@ function OrderPage() {
   const menuLoading = menuResult?.loading ?? true;
   const [name, setName] = useState("");
   const [drink, setDrink] = useState<string>(initialDrink ?? "");
-  const [size, setSize] = useState<"S" | "M" | "L">("M");
+  const [temperature, setTemperature] = useState<"Iced" | "Hot">("Hot");
+  const [shots, setShots] = useState<number>(1);
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -44,19 +46,21 @@ function OrderPage() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selected) { toast.error("Pick a drink"); return; }
-    const parsed = orderSchema.safeParse({ customer_name: name, drink, size, notes });
+    const parsed = orderSchema.safeParse({ customer_name: name, drink, temperature, shots, notes });
     if (!parsed.success) {
       toast.error(parsed.error.issues[0].message);
       return;
     }
+    const shotLabel = `${parsed.data.shots} shot${parsed.data.shots > 1 ? "s" : ""}`;
+    const combinedNotes = [shotLabel, parsed.data.notes?.trim()].filter(Boolean).join(" · ");
     setSubmitting(true);
     const { data, error } = await supabase
       .from("orders")
       .insert({
         customer_name: parsed.data.customer_name,
         drink: selected.name,
-        size: parsed.data.size,
-        notes: parsed.data.notes || null,
+        size: parsed.data.temperature,
+        notes: combinedNotes || null,
       })
       .select("id")
       .single();
@@ -105,18 +109,35 @@ function OrderPage() {
           </div>
         </Field>
 
-        <Field label="Size">
+        <Field label="Temperature">
           <div className="flex gap-2">
-            {(["S", "M", "L"] as const).map((s) => (
+            {(["Iced", "Hot"] as const).map((t) => (
               <button
                 type="button"
-                key={s}
-                onClick={() => setSize(s)}
+                key={t}
+                onClick={() => setTemperature(t)}
                 className={`flex-1 rounded-lg border px-4 py-2.5 font-medium transition-colors ${
-                  size === s ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary/40"
+                  temperature === t ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary/40"
                 }`}
               >
-                {s === "S" ? "Small" : s === "M" ? "Medium" : "Large"}
+                {t}
+              </button>
+            ))}
+          </div>
+        </Field>
+
+        <Field label="Espresso shots">
+          <div className="flex gap-2">
+            {[1, 2, 3, 4].map((n) => (
+              <button
+                type="button"
+                key={n}
+                onClick={() => setShots(n)}
+                className={`flex-1 rounded-lg border px-4 py-2.5 font-medium tabular-nums transition-colors ${
+                  shots === n ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary/40"
+                }`}
+              >
+                {n}
               </button>
             ))}
           </div>
