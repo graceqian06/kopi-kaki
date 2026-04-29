@@ -52,7 +52,18 @@ function OrdersPage() {
     const { data } = await supabase.from("orders").select("*").order("created_at", { ascending: false });
     setOrders((data ?? []) as Order[]);
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+    const channel = supabase
+      .channel("admin-orders")
+      .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => load())
+      .subscribe();
+    const interval = setInterval(load, 5000);
+    return () => {
+      clearInterval(interval);
+      supabase.removeChannel(channel);
+    };
+  }, []);
 
   const changeStatus = async (order: Order, to: OrderStatus, note?: string) => {
     if (to === order.status) return;
