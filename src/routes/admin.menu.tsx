@@ -32,7 +32,14 @@ function MenuAdminPage() {
     setItems(((data ?? []) as Item[]).map((d) => ({ ...d, price: Number(d.price) })));
     setLoading(false);
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+    const channel = supabase
+      .channel("admin-menu")
+      .on("postgres_changes", { event: "*", schema: "public", table: "menu_items" }, () => load())
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, []);
 
   const updateField = async (item: Item, patch: Partial<Item>) => {
     const next = { ...item, ...patch };
