@@ -266,6 +266,7 @@ export type Database = {
           created_at: string
           id: string
           name: string
+          owner_token: string
           session_id: string
           status: string
           telegram_handle: string
@@ -275,6 +276,7 @@ export type Database = {
           created_at?: string
           id?: string
           name: string
+          owner_token?: string
           session_id: string
           status?: string
           telegram_handle: string
@@ -284,6 +286,7 @@ export type Database = {
           created_at?: string
           id?: string
           name?: string
+          owner_token?: string
           session_id?: string
           status?: string
           telegram_handle?: string
@@ -402,6 +405,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_session_signup: {
+        Args: { _name: string; _session_id: string; _telegram_handle: string }
+        Returns: {
+          id: string
+          owner_token: string
+          status: string
+        }[]
+      }
       demote_admin: { Args: { _user_id: string }; Returns: undefined }
       get_my_lockout_weeks: {
         Args: { _handle: string }

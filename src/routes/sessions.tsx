@@ -111,18 +111,41 @@ function SessionsPage() {
     return m;
   }, [mySignups]);
 
+  // Per-signup tokens are stored in localStorage so only this device can delete its own signups
+  const TOKENS_KEY = "rc4_signup_tokens";
+  const readTokens = (): Record<string, string> => {
+    try { return JSON.parse(localStorage.getItem(TOKENS_KEY) ?? "{}"); } catch { return {}; }
+  };
+  const saveToken = (signupId: string, token: string) => {
+    const tokens = readTokens();
+    tokens[signupId] = token;
+    try { localStorage.setItem(TOKENS_KEY, JSON.stringify(tokens)); } catch {}
+  };
+  const removeToken = (signupId: string) => {
+    const tokens = readTokens();
+    delete tokens[signupId];
+    try { localStorage.setItem(TOKENS_KEY, JSON.stringify(tokens)); } catch {}
+  };
+
   const unpoll = async (signupId: string) => {
+    const tokens = readTokens();
+    const token = tokens[signupId];
+    if (!token) {
+      toast.error("This signup wasn't created on this device, so it can't be removed here. Ask an admin to remove it.");
+      return;
+    }
     if (!confirm("Remove your request from this session?")) return;
-    // Send the user's handle as a header so RLS can verify ownership
+    // Send the per-signup secret token so RLS can verify ownership
     const { createClient } = await import("@supabase/supabase-js");
     const url = import.meta.env.VITE_SUPABASE_URL as string;
     const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
     const scoped = createClient(url, key, {
-      global: { headers: { "x-signup-handle": normHandle } },
+      global: { headers: { "x-signup-token": token } },
       auth: { persistSession: false, autoRefreshToken: false },
     });
     const { error } = await scoped.from("session_signups").delete().eq("id", signupId);
     if (error) { toast.error(error.message || "Could not remove request."); return; }
+    removeToken(signupId);
     toast.success("Request removed.");
     loadPublic(); loadMine();
   };
@@ -139,21 +162,23 @@ function SessionsPage() {
       toast.error("You already requested this session.");
       return;
     }
-    const { error } = await supabase.from("session_signups").insert({
-      session_id: session.id,
-      name: parsed.data.name,
-      telegram_handle: parsed.data.telegram_handle,
+    const { data, error } = await supabase.rpc("create_session_signup", {
+      _session_id: session.id,
+      _name: parsed.data.name,
+      _telegram_handle: parsed.data.telegram_handle,
     });
     if (error) {
-      if (error.code === "23505") {
-        toast.error("You already have a request for this session.");
-      } else if (error.message?.includes("already signed up for another slot")) {
+      if (error.message?.includes("already signed up for another slot")) {
         toast.error("You've already signed up for another slot this week.");
+      } else if (error.code === "23505") {
+        toast.error("You already have a request for this session.");
       } else {
         toast.error(error.message || "Could not sign up.");
       }
       return;
     }
+    const row = Array.isArray(data) ? data[0] : data;
+    if (row?.id && row?.owner_token) saveToken(row.id, row.owner_token);
     toast.success("Signup submitted!");
     loadPublic(); loadMine();
   };
