@@ -339,13 +339,14 @@ function SessionsPage() {
                       </div>
                       <button
                         onClick={() => join(s)}
-                        disabled={locked || !!userStatus}
+                        disabled={locked || s.signups_locked || !!userStatus}
                         className="mt-4 rounded-full bg-primary py-2.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {userStatus === "accepted" ? "Accepted ✓" :
                          userStatus === "rejected" ? "Rejected" :
                          userStatus === "waitlisted" ? "Waitlisted" :
                          userStatus === "pending" ? "Pending review" :
+                         s.signups_locked ? "Signups locked" :
                          locked ? "Locked out" :
                          full ? "Full — join waitlist" : "Request seat"}
                       </button>
