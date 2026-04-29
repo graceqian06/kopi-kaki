@@ -169,6 +169,9 @@ function MenuAdminPage() {
                 onMoveDown={() => moveTo(idx, idx + 1)}
                 onDragStart={() => { dragIdx.current = idx; }}
                 onDragEnd={() => { dragIdx.current = null; setOverIdx(null); }}
+                allGroups={groups}
+                attachedGroupIds={itemGroups[item.id] ?? []}
+                onToggleGroup={(gid, attach) => toggleGroup(item.id, gid, attach)}
               />
             </div>
           ))}
@@ -179,6 +182,7 @@ function MenuAdminPage() {
         <AddDrawer
           existingIds={items.map((i) => i.id)}
           nextSort={(items[items.length - 1]?.sort_order ?? 0) + 10}
+          allGroups={groups}
           onClose={() => setAdding(false)}
           onAdded={() => { setAdding(false); load(); }}
         />
