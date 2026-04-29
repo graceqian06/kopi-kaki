@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { useMenuItems } from "@/lib/menu";
+import { fetchMenuItems, useMenuItems } from "@/lib/menu";
 import { ArrowRight, Coffee, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -16,17 +16,31 @@ type SiteContent = {
 };
 
 const FALLBACK: SiteContent = {
-  hero_eyebrow: "Today's pour",
-  hero_headline: "Slow coffee,",
-  hero_headline_accent: "made with care.",
-  hero_subheading: "Order ahead and skip the line, or join one of our weekly sessions.",
+  hero_eyebrow: "Today's Special Drink",
+  hero_headline: "Sea-Salt ",
+  hero_headline_accent: "Caramel Latte",
+  hero_subheading: "get your salted caramel latte now! meow",
   special_enabled: false,
   special_title: "",
   special_description: "",
   special_image_url: null,
 };
 
+async function fetchHomeContent() {
+  const { data } = await supabase
+    .from("site_content")
+    .select("hero_eyebrow,hero_headline,hero_headline_accent,hero_subheading,special_enabled,special_title,special_description,special_image_url")
+    .eq("id", "home")
+    .maybeSingle();
+
+  return (data as SiteContent | null) ?? FALLBACK;
+}
+
 export const Route = createFileRoute("/")({
+  loader: async () => {
+    const [content, menuItems] = await Promise.all([fetchHomeContent(), fetchMenuItems()]);
+    return { content, menuItems };
+  },
   head: () => ({
     meta: [
       { title: "Menu — RC4 Coffee Academy" },
@@ -37,8 +51,9 @@ export const Route = createFileRoute("/")({
 });
 
 function MenuPage() {
-  const [content, setContent] = useState<SiteContent>(FALLBACK);
-  const menuResult = useMenuItems();
+  const initialData = Route.useLoaderData();
+  const [content, setContent] = useState<SiteContent>(initialData.content);
+  const menuResult = useMenuItems(initialData.menuItems);
   const drinks = menuResult?.items ?? [];
 
   useEffect(() => {
