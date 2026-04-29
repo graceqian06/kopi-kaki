@@ -247,10 +247,11 @@ function SessionsPage() {
               <div className="grid gap-4 sm:grid-cols-3">
                 {wk.sessions.map((s) => {
                   const taken = acceptedCount.get(s.id) ?? 0;
-                  const remaining = s.max_capacity - taken;
+                  const remaining = Math.max(0, s.max_capacity - taken);
                   const userStatus = userSignupBySession.get(s.id)?.status;
                   const locked = lockedWeeks.has(`${s.year}-${s.week_number}`);
                   const full = remaining <= 0;
+                  const fillPct = Math.min(100, (taken / s.max_capacity) * 100);
                   return (
                     <div key={s.id} className="flex flex-col rounded-2xl border border-border bg-card p-5">
                       <div className="mb-3 flex items-center gap-2 text-sm text-muted-foreground">
@@ -264,7 +265,7 @@ function SessionsPage() {
                         <span className="text-muted-foreground">of {s.max_capacity} seats left</span>
                       </div>
                       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
-                        <div className="h-full bg-primary transition-all" style={{ width: `${(taken / s.max_capacity) * 100}%` }} />
+                        <div className="h-full bg-primary transition-all" style={{ width: `${fillPct}%` }} />
                       </div>
                       <button
                         onClick={() => join(s)}
