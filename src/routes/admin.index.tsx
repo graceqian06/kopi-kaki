@@ -102,6 +102,7 @@ function OrdersPage() {
           <p className="mt-1 text-sm text-muted-foreground">Update status, edit details, or revert mistakes.</p>
         </div>
         <div className="flex items-center gap-3">
+          <RecentOrdersTicker orders={orders} />
           <span className="text-sm text-muted-foreground">{orders.length} total</span>
           <button
             onClick={async () => {
