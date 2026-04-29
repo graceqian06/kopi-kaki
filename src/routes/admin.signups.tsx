@@ -36,7 +36,7 @@ function SignupsPage() {
   const [moving, setMoving] = useState<Signup | null>(null);
   const [timeFilter, setTimeFilter] = useState<"all" | "upcoming" | "past" | "today" | "week">("upcoming");
   const [sessionFilter, setSessionFilter] = useState<string>("all");
-  const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "accepted" | "rejected">("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "accepted" | "rejected" | "waitlist">("all");
 
   const load = async () => {
     const [s, sess] = await Promise.all([
@@ -316,6 +316,7 @@ function SignupsPage() {
           <option value="all">All statuses</option>
           <option value="pending">Pending</option>
           <option value="accepted">Accepted</option>
+          <option value="waitlist">Waitlist</option>
           <option value="rejected">Rejected</option>
         </select>
         <span className="ml-auto text-xs text-muted-foreground">{filteredSignups.length} of {signups.length}</span>
