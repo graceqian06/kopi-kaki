@@ -229,6 +229,7 @@ function SessionsPage() {
             {Array.from(userSignupBySession.values()).map((sg) => {
               const sess = sessions.find((x) => x.id === sg.session_id);
               const sessLocked = sess?.signups_locked ?? false;
+              const hasToken = !!readTokens()[sg.id];
               return (
                 <li key={sg.id} className="flex flex-wrap items-center justify-between gap-2">
                   <span>
@@ -250,13 +251,17 @@ function SessionsPage() {
                       <span className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-0.5 text-xs font-medium text-muted-foreground" title="Signups are locked by the organisers — message an admin if you need to drop out.">
                         <Lock className="h-3 w-3" /> Locked
                       </span>
-                    ) : (
+                    ) : hasToken ? (
                       <button
                         onClick={() => unpoll(sg.id, sessLocked)}
                         className="rounded-full border border-border px-2.5 py-0.5 text-xs font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive hover:border-destructive/40 transition-colors"
                       >
                         Unpoll
                       </button>
+                    ) : (
+                      <span className="rounded-full border border-border px-2.5 py-0.5 text-xs font-medium text-muted-foreground" title="This signup was added by an admin or from another device. Message an admin to remove it.">
+                        Admin-managed
+                      </span>
                     )}
                   </span>
                 </li>
