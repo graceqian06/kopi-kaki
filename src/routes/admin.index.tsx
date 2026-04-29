@@ -561,7 +561,7 @@ function RecentOrdersTicker({ orders }: { orders: Order[] }) {
     }
     if (added) {
       // Maintain ascending order so expiry is a cheap shift from the front
-      queue.sort((a, b) => a - b);
+      queue.sort((a: number, b: number) => a - b);
       setRecent(queue.length);
     }
   }, [orders]);
