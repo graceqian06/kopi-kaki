@@ -133,7 +133,7 @@ function SessionsPage() {
     const { data, error } = await supabase.from("session_signups").insert({
       session_id: session.id,
       name: parsed.data.name,
-      telegram_handle: "@" + cleanHandle,
+      telegram_handle: parsed.data.telegram_handle,
     }).select("status").single();
     if (error) {
       if (error.code === "23505") {
