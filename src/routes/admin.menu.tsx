@@ -369,11 +369,8 @@ function ItemRow({ item, isFirst, isLast, onUpdate, onDelete, onMoveUp, onMoveDo
   );
 }
 
-function GroupEditor({ group, expanded, onToggle, attached, onDetach, reload }: {
+function GroupEditor({ group, onDetach, reload }: {
   group: GroupWithChoices;
-  expanded: boolean;
-  onToggle: () => void;
-  attached: boolean;
   onDetach: () => void;
   reload: () => void;
 }) {
@@ -397,7 +394,7 @@ function GroupEditor({ group, expanded, onToggle, attached, onDetach, reload }: 
   const addChoice = async () => {
     const { error } = await supabase.from("option_choices").insert({
       group_id: group.id,
-      label: "New choice",
+      label: "New option",
       price_delta: 0,
       sort_order: (group.choices[group.choices.length - 1]?.sort_order ?? 0) + 10,
     });
@@ -406,64 +403,49 @@ function GroupEditor({ group, expanded, onToggle, attached, onDetach, reload }: 
   };
 
   return (
-    <div className="rounded-lg border border-border bg-background">
-      <div className="flex items-center gap-2 p-2">
-        <button onClick={onToggle} className="text-muted-foreground hover:text-foreground">
-          {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+    <div className="rounded-xl border border-border bg-background overflow-hidden">
+      {/* Group header */}
+      <div className="flex flex-wrap items-center gap-2 bg-secondary/40 px-3 py-2 border-b border-border">
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onBlur={() => name.trim() && name !== group.name && updateGroup({ name: name.trim() })}
+          placeholder="Group name (e.g. Espresso shots)"
+          className="flex-1 min-w-[160px] rounded-md border border-input bg-background px-2 py-1.5 text-sm font-semibold"
+        />
+        <select
+          value={group.selection_type}
+          onChange={(e) => updateGroup({ selection_type: e.target.value as "single" | "multi" })}
+          className="rounded-md border border-input bg-background px-2 py-1.5 text-xs"
+        >
+          <option value="single">Pick one</option>
+          <option value="multi">Pick many</option>
+        </select>
+        <label className="flex items-center gap-1.5 text-xs">
+          <input type="checkbox" checked={group.required} onChange={(e) => updateGroup({ required: e.target.checked })} />
+          Required
+        </label>
+        <button onClick={onDetach} title="Remove from this drink" className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-1 text-[11px] text-muted-foreground hover:bg-secondary">
+          <X className="h-3 w-3" /> Remove from drink
         </button>
-        <div className="flex-1 truncate text-xs font-medium">{group.name}</div>
-        <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
-          {group.choices.length} {group.choices.length === 1 ? "choice" : "choices"}
-        </span>
-        <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
-          {group.selection_type === "single" ? "Pick 1" : "Multi"}{group.required ? " · req" : ""}
-        </span>
-        {attached && (
-          <button onClick={onDetach} title="Remove from this drink" className="rounded-md p-1 text-muted-foreground hover:bg-secondary hover:text-foreground">
-            <X className="h-3 w-3" />
-          </button>
-        )}
+        <button onClick={deleteGroup} className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-1 text-[11px] text-destructive hover:bg-destructive/10">
+          <Trash2 className="h-3 w-3" /> Delete group
+        </button>
       </div>
 
-      {expanded && (
-        <div className="space-y-3 border-t border-border p-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              onBlur={() => name.trim() && name !== group.name && updateGroup({ name: name.trim() })}
-              className="flex-1 min-w-[140px] rounded-md border border-input bg-background px-2 py-1.5 text-xs font-medium"
-            />
-            <select
-              value={group.selection_type}
-              onChange={(e) => updateGroup({ selection_type: e.target.value as "single" | "multi" })}
-              className="rounded-md border border-input bg-background px-2 py-1.5 text-xs"
-            >
-              <option value="single">Single-select</option>
-              <option value="multi">Multi-select</option>
-            </select>
-            <label className="flex items-center gap-1.5 text-xs">
-              <input type="checkbox" checked={group.required} onChange={(e) => updateGroup({ required: e.target.checked })} />
-              Required
-            </label>
-            <button onClick={deleteGroup} className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-1 text-[11px] text-destructive hover:bg-destructive/10">
-              <Trash2 className="h-3 w-3" /> Delete group
-            </button>
-          </div>
-
-          <div className="space-y-1.5">
-            {group.choices.length === 0 && (
-              <div className="text-xs italic text-muted-foreground">No choices yet.</div>
-            )}
-            {group.choices.map((c) => (
-              <ChoiceRow key={c.id} choice={c} reload={reload} />
-            ))}
-            <button onClick={addChoice} className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-border px-3 py-1 text-[11px] text-muted-foreground hover:bg-secondary">
-              <Plus className="h-3 w-3" /> Add choice
-            </button>
-          </div>
-        </div>
-      )}
+      {/* Choices list */}
+      <div className="space-y-1.5 p-3">
+        {group.choices.length === 0 ? (
+          <div className="text-xs italic text-muted-foreground">No options yet — add one below.</div>
+        ) : (
+          group.choices.map((c) => (
+            <ChoiceRow key={c.id} choice={c} reload={reload} />
+          ))
+        )}
+        <button onClick={addChoice} className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-border px-3 py-1.5 text-xs text-primary hover:bg-primary/5">
+          <Plus className="h-3 w-3" /> Add option
+        </button>
+      </div>
     </div>
   );
 }
