@@ -4,6 +4,7 @@ import { z } from "zod";
 import { Search, Coffee, Ban, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { parseOrderNotes } from "@/lib/order-notes";
 
 const searchSchema = z.object({
   q: z.string().optional(),
