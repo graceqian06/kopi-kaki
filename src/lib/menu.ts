@@ -10,6 +10,17 @@ export type MenuItem = {
   sort_order: number;
 };
 
+export async function fetchMenuItems() {
+  const { data, error } = await supabase
+    .from("menu_items")
+    .select("id,name,description,price,available,sort_order")
+    .eq("available", true)
+    .order("sort_order", { ascending: true });
+
+  if (error) return [];
+  return ((data ?? []) as MenuItem[]).map((d) => ({ ...d, price: Number(d.price) }));
+}
+
 /**
  * Public hook: returns AVAILABLE menu items only, sorted by sort_order.
  * Hidden items are filtered server-side by RLS for non-admins.
@@ -17,9 +28,9 @@ export type MenuItem = {
  * Includes auto-retry with exponential backoff so transient 503s
  * (e.g. PGRST002 schema cache warmup) don't leave the UI empty.
  */
-export function useMenuItems() {
-  const [items, setItems] = useState<MenuItem[]>([]);
-  const [loading, setLoading] = useState(true);
+export function useMenuItems(initialItems: MenuItem[] = []) {
+  const [items, setItems] = useState<MenuItem[]>(initialItems);
+  const [loading, setLoading] = useState(initialItems.length === 0);
 
   useEffect(() => {
     let mounted = true;

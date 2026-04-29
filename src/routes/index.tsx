@@ -16,15 +16,29 @@ type SiteContent = {
 };
 
 const FALLBACK: SiteContent = {
-  hero_eyebrow: "Today's pour",
-  hero_headline: "Slow coffee,",
-  hero_headline_accent: "made with care.",
-  hero_subheading: "Order ahead and skip the line, or join one of our weekly sessions.",
+  hero_eyebrow: "Today's Special Drink",
+  hero_headline: "Sea-Salt ",
+  hero_headline_accent: "Caramel Latte",
+  hero_subheading: "get your salted caramel latte now! meow",
   special_enabled: false,
   special_title: "",
   special_description: "",
   special_image_url: null,
 };
+
+async function fetchHomeContent() {
+  try {
+    const { data } = await supabase
+      .from("site_content")
+      .select("hero_eyebrow,hero_headline,hero_headline_accent,hero_subheading,special_enabled,special_title,special_description,special_image_url")
+      .eq("id", "home")
+      .maybeSingle();
+
+    return (data as SiteContent | null) ?? FALLBACK;
+  } catch {
+    return FALLBACK;
+  }
+}
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -37,20 +51,12 @@ export const Route = createFileRoute("/")({
 });
 
 function MenuPage() {
-  const [content, setContent] = useState<SiteContent>(FALLBACK);
+  const [content, setContent] = useState<SiteContent | null>(null);
   const menuResult = useMenuItems();
   const drinks = menuResult?.items ?? [];
 
   useEffect(() => {
-    const load = () =>
-      supabase
-        .from("site_content")
-        .select("hero_eyebrow,hero_headline,hero_headline_accent,hero_subheading,special_enabled,special_title,special_description,special_image_url")
-        .eq("id", "home")
-        .maybeSingle()
-        .then(({ data }) => {
-          if (data) setContent(data as SiteContent);
-        });
+    const load = () => fetchHomeContent().then(setContent);
     load();
     const channel = supabase
       .channel("site-content-home")
@@ -58,6 +64,18 @@ function MenuPage() {
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, []);
+
+  if (!content) {
+    return (
+      <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16" aria-busy="true">
+        <div className="h-40 max-w-2xl animate-pulse rounded-2xl bg-card/60" />
+        <div className="mt-14 grid gap-4 sm:grid-cols-2">
+          <div className="h-32 rounded-2xl bg-card/60" />
+          <div className="h-32 rounded-2xl bg-card/60" />
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
