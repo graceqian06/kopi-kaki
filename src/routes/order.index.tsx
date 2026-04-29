@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { newOwnerToken, rememberOrderToken } from "@/lib/order-token";
 import { useMenuItems } from "@/lib/menu";
 import {
   defaultSelection,
@@ -79,6 +80,7 @@ function OrderPage() {
       }
     }
     const combinedNotes = encodeSelectionToNotes(groups, selection, notes);
+    const ownerToken = newOwnerToken();
     setSubmitting(true);
     const { data, error } = await supabase
       .from("orders")
@@ -87,6 +89,7 @@ function OrderPage() {
         drink: selected.name,
         size: temperature,
         notes: combinedNotes,
+        owner_token: ownerToken,
       })
       .select("id")
       .single();
@@ -95,6 +98,7 @@ function OrderPage() {
       toast.error("Could not place order. Try again.");
       return;
     }
+    rememberOrderToken(data.id, ownerToken);
     navigate({ to: "/order/confirmed", search: { id: data.id } });
   };
 
