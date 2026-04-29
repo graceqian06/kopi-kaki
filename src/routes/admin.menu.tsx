@@ -1,12 +1,14 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Plus, X, GripVertical, ArrowUp, ArrowDown } from "lucide-react";
+import { Plus, X, GripVertical, ArrowUp, ArrowDown, Settings2, ChevronDown, ChevronUp } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/admin/menu")({
   component: MenuAdminPage,
 });
+
+type OptionGroup = { id: string; name: string; required: boolean; selection_type: string };
 
 type Item = {
   id: string;
@@ -19,17 +21,26 @@ type Item = {
 
 function MenuAdminPage() {
   const [items, setItems] = useState<Item[]>([]);
+  const [groups, setGroups] = useState<OptionGroup[]>([]);
+  const [itemGroups, setItemGroups] = useState<Record<string, string[]>>({});
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
 
   const load = async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from("menu_items")
-      .select("id,name,description,price,available,sort_order")
-      .order("sort_order", { ascending: true });
-    if (error) toast.error(error.message);
-    setItems(((data ?? []) as Item[]).map((d) => ({ ...d, price: Number(d.price) })));
+    const [itemsRes, groupsRes, linksRes] = await Promise.all([
+      supabase.from("menu_items").select("id,name,description,price,available,sort_order").order("sort_order", { ascending: true }),
+      supabase.from("option_groups").select("id,name,required,selection_type").order("sort_order", { ascending: true }),
+      supabase.from("menu_item_option_groups").select("menu_item_id,group_id,sort_order").order("sort_order", { ascending: true }),
+    ]);
+    if (itemsRes.error) toast.error(itemsRes.error.message);
+    setItems(((itemsRes.data ?? []) as Item[]).map((d) => ({ ...d, price: Number(d.price) })));
+    setGroups((groupsRes.data ?? []) as OptionGroup[]);
+    const map: Record<string, string[]> = {};
+    for (const link of (linksRes.data ?? []) as { menu_item_id: string; group_id: string }[]) {
+      (map[link.menu_item_id] ??= []).push(link.group_id);
+    }
+    setItemGroups(map);
     setLoading(false);
   };
   useEffect(() => {
@@ -37,9 +48,29 @@ function MenuAdminPage() {
     const channel = supabase
       .channel("admin-menu")
       .on("postgres_changes", { event: "*", schema: "public", table: "menu_items" }, () => load())
+      .on("postgres_changes", { event: "*", schema: "public", table: "option_groups" }, () => load())
+      .on("postgres_changes", { event: "*", schema: "public", table: "menu_item_option_groups" }, () => load())
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, []);
+
+  const toggleGroup = async (itemId: string, groupId: string, attach: boolean) => {
+    if (attach) {
+      const sort_order = (itemGroups[itemId]?.length ?? 0) * 10;
+      const { error } = await supabase.from("menu_item_option_groups").insert({ menu_item_id: itemId, group_id: groupId, sort_order });
+      if (error) { toast.error(error.message); return; }
+    } else {
+      const { error } = await supabase.from("menu_item_option_groups").delete().eq("menu_item_id", itemId).eq("group_id", groupId);
+      if (error) { toast.error(error.message); return; }
+    }
+    setItemGroups((prev) => {
+      const next = { ...prev };
+      const cur = new Set(next[itemId] ?? []);
+      if (attach) cur.add(groupId); else cur.delete(groupId);
+      next[itemId] = [...cur];
+      return next;
+    });
+  };
 
   const updateField = async (item: Item, patch: Partial<Item>) => {
     const next = { ...item, ...patch };
@@ -138,6 +169,9 @@ function MenuAdminPage() {
                 onMoveDown={() => moveTo(idx, idx + 1)}
                 onDragStart={() => { dragIdx.current = idx; }}
                 onDragEnd={() => { dragIdx.current = null; setOverIdx(null); }}
+                allGroups={groups}
+                attachedGroupIds={itemGroups[item.id] ?? []}
+                onToggleGroup={(gid, attach) => toggleGroup(item.id, gid, attach)}
               />
             </div>
           ))}
@@ -148,6 +182,7 @@ function MenuAdminPage() {
         <AddDrawer
           existingIds={items.map((i) => i.id)}
           nextSort={(items[items.length - 1]?.sort_order ?? 0) + 10}
+          allGroups={groups}
           onClose={() => setAdding(false)}
           onAdded={() => { setAdding(false); load(); }}
         />
@@ -156,7 +191,7 @@ function MenuAdminPage() {
   );
 }
 
-function ItemRow({ item, isFirst, isLast, onUpdate, onDelete, onMoveUp, onMoveDown, onDragStart, onDragEnd }: {
+function ItemRow({ item, isFirst, isLast, onUpdate, onDelete, onMoveUp, onMoveDown, onDragStart, onDragEnd, allGroups, attachedGroupIds, onToggleGroup }: {
   item: Item;
   isFirst: boolean;
   isLast: boolean;
@@ -166,7 +201,11 @@ function ItemRow({ item, isFirst, isLast, onUpdate, onDelete, onMoveUp, onMoveDo
   onMoveDown: () => void;
   onDragStart: () => void;
   onDragEnd: () => void;
+  allGroups: OptionGroup[];
+  attachedGroupIds: string[];
+  onToggleGroup: (groupId: string, attach: boolean) => void;
 }) {
+  const [expanded, setExpanded] = useState(false);
   const [name, setName] = useState(item.name);
   const [desc, setDesc] = useState(item.description);
   const [price, setPrice] = useState(item.price.toFixed(2));
@@ -255,19 +294,75 @@ function ItemRow({ item, isFirst, isLast, onUpdate, onDelete, onMoveUp, onMoveDo
           </button>
         </div>
       </div>
+
+      <div className="mt-3 border-t border-border pt-3">
+        <button
+          onClick={() => setExpanded((v) => !v)}
+          className="flex w-full items-center justify-between text-xs font-medium text-muted-foreground hover:text-foreground"
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <Settings2 className="h-3.5 w-3.5" />
+            Customisation options{" "}
+            <span className="rounded-full bg-secondary px-1.5 py-0.5 text-[10px] font-semibold text-foreground">
+              {attachedGroupIds.length}
+            </span>
+          </span>
+          {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+        </button>
+        {expanded && (
+          <div className="mt-3 space-y-2">
+            {allGroups.length === 0 ? (
+              <p className="text-xs text-muted-foreground">
+                No option groups yet.{" "}
+                <Link to="/admin/options" className="text-primary hover:underline">Create one in Options →</Link>
+              </p>
+            ) : (
+              <>
+                <p className="text-[11px] text-muted-foreground">
+                  Tick the option groups customers can pick from when ordering this drink.
+                </p>
+                <div className="grid gap-1.5 sm:grid-cols-2">
+                  {allGroups.map((g) => {
+                    const checked = attachedGroupIds.includes(g.id);
+                    return (
+                      <label key={g.id} className="flex items-center gap-2 rounded-lg border border-border px-2.5 py-1.5 text-xs hover:bg-secondary/50">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) => onToggleGroup(g.id, e.target.checked)}
+                        />
+                        <span className="flex-1 truncate font-medium">{g.name}</span>
+                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                          {g.selection_type === "single" ? "Pick 1" : "Multi"}
+                          {g.required ? " · req" : ""}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+                <Link to="/admin/options" className="inline-block text-[11px] text-primary hover:underline">
+                  Manage option groups & choices →
+                </Link>
+              </>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
 
-function AddDrawer({ existingIds, nextSort, onClose, onAdded }: {
+function AddDrawer({ existingIds, nextSort, allGroups, onClose, onAdded }: {
   existingIds: string[];
   nextSort: number;
+  allGroups: OptionGroup[];
   onClose: () => void;
   onAdded: () => void;
 }) {
   const [name, setName] = useState("");
   const [desc, setDesc] = useState("");
   const [price, setPrice] = useState("5.00");
+  const [selectedGroups, setSelectedGroups] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
 
   const submit = async () => {
@@ -290,16 +385,21 @@ function AddDrawer({ existingIds, nextSort, onClose, onAdded }: {
       available: true,
       sort_order: nextSort,
     });
+    if (error) { setBusy(false); toast.error(error.message); return; }
+    if (selectedGroups.length > 0) {
+      const links = selectedGroups.map((group_id, i) => ({ menu_item_id: id, group_id, sort_order: i * 10 }));
+      const { error: linkErr } = await supabase.from("menu_item_option_groups").insert(links);
+      if (linkErr) toast.error(`Item created but failed to attach options: ${linkErr.message}`);
+    }
     setBusy(false);
-    if (error) { toast.error(error.message); return; }
     toast.success("Added");
     onAdded();
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" onClick={onClose}>
-      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-t-2xl border border-border bg-background sm:rounded-2xl">
-        <div className="flex items-center justify-between border-b border-border p-4">
+      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-t-2xl border border-border bg-background sm:rounded-2xl">
+        <div className="sticky top-0 flex items-center justify-between border-b border-border bg-background p-4">
           <div className="font-semibold">Add menu item</div>
           <button onClick={onClose} className="rounded-full p-1.5 hover:bg-secondary"><X className="h-4 w-4" /></button>
         </div>
@@ -315,6 +415,39 @@ function AddDrawer({ existingIds, nextSort, onClose, onAdded }: {
           <div>
             <label className="mb-1 block text-xs font-medium uppercase tracking-wider text-muted-foreground">Price ($)</label>
             <input type="number" step="0.01" min="0" value={price} onChange={(e) => setPrice(e.target.value)} className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium uppercase tracking-wider text-muted-foreground">Customisation options</label>
+            {allGroups.length === 0 ? (
+              <p className="text-xs text-muted-foreground">
+                No option groups yet.{" "}
+                <Link to="/admin/options" className="text-primary hover:underline">Create one in Options →</Link>
+              </p>
+            ) : (
+              <div className="space-y-1.5">
+                {allGroups.map((g) => {
+                  const checked = selectedGroups.includes(g.id);
+                  return (
+                    <label key={g.id} className="flex items-center gap-2 rounded-lg border border-border px-2.5 py-1.5 text-xs hover:bg-secondary/50">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(e) =>
+                          setSelectedGroups((prev) =>
+                            e.target.checked ? [...prev, g.id] : prev.filter((x) => x !== g.id)
+                          )
+                        }
+                      />
+                      <span className="flex-1 truncate font-medium">{g.name}</span>
+                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                        {g.selection_type === "single" ? "Pick 1" : "Multi"}
+                        {g.required ? " · req" : ""}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            )}
           </div>
           <button onClick={submit} disabled={busy} className="mt-2 w-full rounded-full bg-primary py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50">
             {busy ? "…" : "Add item"}
