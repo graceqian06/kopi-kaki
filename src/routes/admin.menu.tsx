@@ -1,14 +1,13 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Plus, X, GripVertical, ArrowUp, ArrowDown, Settings2, ChevronDown, ChevronUp } from "lucide-react";
+import { Plus, X, GripVertical, ArrowUp, ArrowDown, Settings2, ChevronDown, ChevronUp, Trash2, Check } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchAllOptions, type GroupWithChoices } from "@/lib/options";
 
 export const Route = createFileRoute("/admin/menu")({
   component: MenuAdminPage,
 });
-
-type OptionGroup = { id: string; name: string; required: boolean; selection_type: string };
 
 type Item = {
   id: string;
@@ -21,21 +20,21 @@ type Item = {
 
 function MenuAdminPage() {
   const [items, setItems] = useState<Item[]>([]);
-  const [groups, setGroups] = useState<OptionGroup[]>([]);
+  const [groups, setGroups] = useState<GroupWithChoices[]>([]);
   const [itemGroups, setItemGroups] = useState<Record<string, string[]>>({});
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
 
   const load = async () => {
     setLoading(true);
-    const [itemsRes, groupsRes, linksRes] = await Promise.all([
+    const [itemsRes, optsRes, linksRes] = await Promise.all([
       supabase.from("menu_items").select("id,name,description,price,available,sort_order").order("sort_order", { ascending: true }),
-      supabase.from("option_groups").select("id,name,required,selection_type").order("sort_order", { ascending: true }),
+      fetchAllOptions(),
       supabase.from("menu_item_option_groups").select("menu_item_id,group_id,sort_order").order("sort_order", { ascending: true }),
     ]);
     if (itemsRes.error) toast.error(itemsRes.error.message);
     setItems(((itemsRes.data ?? []) as Item[]).map((d) => ({ ...d, price: Number(d.price) })));
-    setGroups((groupsRes.data ?? []) as OptionGroup[]);
+    setGroups(optsRes.groups);
     const map: Record<string, string[]> = {};
     for (const link of (linksRes.data ?? []) as { menu_item_id: string; group_id: string }[]) {
       (map[link.menu_item_id] ??= []).push(link.group_id);
@@ -49,6 +48,7 @@ function MenuAdminPage() {
       .channel("admin-menu")
       .on("postgres_changes", { event: "*", schema: "public", table: "menu_items" }, () => load())
       .on("postgres_changes", { event: "*", schema: "public", table: "option_groups" }, () => load())
+      .on("postgres_changes", { event: "*", schema: "public", table: "option_choices" }, () => load())
       .on("postgres_changes", { event: "*", schema: "public", table: "menu_item_option_groups" }, () => load())
       .subscribe();
     return () => { supabase.removeChannel(channel); };
@@ -90,7 +90,6 @@ function MenuAdminPage() {
     load();
   };
 
-  // Persist a new ordering: renumber sort_order in steps of 10 and save changed rows
   const persistOrder = async (ordered: Item[]) => {
     const updates = ordered
       .map((it, idx) => ({ it, newOrder: (idx + 1) * 10 }))
@@ -126,7 +125,7 @@ function MenuAdminPage() {
         <div>
           <h1 className="text-3xl font-semibold">Menu</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Drag the grip handle (or use the arrow buttons) to reorder. Hidden items disappear from the public menu.
+            Drag to reorder. Expand any item to edit its customisation options inline.
           </p>
         </div>
         <button
@@ -172,6 +171,7 @@ function MenuAdminPage() {
                 allGroups={groups}
                 attachedGroupIds={itemGroups[item.id] ?? []}
                 onToggleGroup={(gid, attach) => toggleGroup(item.id, gid, attach)}
+                reload={load}
               />
             </div>
           ))}
@@ -191,7 +191,7 @@ function MenuAdminPage() {
   );
 }
 
-function ItemRow({ item, isFirst, isLast, onUpdate, onDelete, onMoveUp, onMoveDown, onDragStart, onDragEnd, allGroups, attachedGroupIds, onToggleGroup }: {
+function ItemRow({ item, isFirst, isLast, onUpdate, onDelete, onMoveUp, onMoveDown, onDragStart, onDragEnd, allGroups, attachedGroupIds, onToggleGroup, reload }: {
   item: Item;
   isFirst: boolean;
   isLast: boolean;
@@ -201,14 +201,19 @@ function ItemRow({ item, isFirst, isLast, onUpdate, onDelete, onMoveUp, onMoveDo
   onMoveDown: () => void;
   onDragStart: () => void;
   onDragEnd: () => void;
-  allGroups: OptionGroup[];
+  allGroups: GroupWithChoices[];
   attachedGroupIds: string[];
   onToggleGroup: (groupId: string, attach: boolean) => void;
+  reload: () => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   const [name, setName] = useState(item.name);
   const [desc, setDesc] = useState(item.description);
   const [price, setPrice] = useState(item.price.toFixed(2));
+  const [editingGroupId, setEditingGroupId] = useState<string | null>(null);
+
+  const attachedGroups = allGroups.filter((g) => attachedGroupIds.includes(g.id));
+  const unattachedGroups = allGroups.filter((g) => !attachedGroupIds.includes(g.id));
 
   return (
     <div
@@ -219,26 +224,13 @@ function ItemRow({ item, isFirst, isLast, onUpdate, onDelete, onMoveUp, onMoveDo
     >
       <div className="flex flex-wrap items-start gap-3">
         <div className="flex flex-col items-center gap-1 pt-1">
-          <span
-            className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground"
-            title="Drag to reorder"
-          >
+          <span className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground" title="Drag to reorder">
             <GripVertical className="h-4 w-4" />
           </span>
-          <button
-            onClick={onMoveUp}
-            disabled={isFirst}
-            title="Move up"
-            className="rounded p-0.5 text-muted-foreground hover:bg-secondary disabled:opacity-30 disabled:hover:bg-transparent"
-          >
+          <button onClick={onMoveUp} disabled={isFirst} title="Move up" className="rounded p-0.5 text-muted-foreground hover:bg-secondary disabled:opacity-30 disabled:hover:bg-transparent">
             <ArrowUp className="h-3.5 w-3.5" />
           </button>
-          <button
-            onClick={onMoveDown}
-            disabled={isLast}
-            title="Move down"
-            className="rounded p-0.5 text-muted-foreground hover:bg-secondary disabled:opacity-30 disabled:hover:bg-transparent"
-          >
+          <button onClick={onMoveDown} disabled={isLast} title="Move down" className="rounded p-0.5 text-muted-foreground hover:bg-secondary disabled:opacity-30 disabled:hover:bg-transparent">
             <ArrowDown className="h-3.5 w-3.5" />
           </button>
         </div>
@@ -277,19 +269,12 @@ function ItemRow({ item, isFirst, isLast, onUpdate, onDelete, onMoveUp, onMoveDo
             />
           </div>
           <label className="flex items-center gap-2 text-xs">
-            <input
-              type="checkbox"
-              checked={item.available}
-              onChange={(e) => onUpdate(item, { available: e.target.checked })}
-            />
+            <input type="checkbox" checked={item.available} onChange={(e) => onUpdate(item, { available: e.target.checked })} />
             <span className={item.available ? "text-primary font-medium" : "text-muted-foreground"}>
               {item.available ? "Visible" : "Hidden"}
             </span>
           </label>
-          <button
-            onClick={() => onDelete(item)}
-            className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1 text-xs text-destructive hover:bg-destructive/10"
-          >
+          <button onClick={() => onDelete(item)} className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1 text-xs text-destructive hover:bg-destructive/10">
             <X className="h-3 w-3" /> Delete
           </button>
         </div>
@@ -310,43 +295,279 @@ function ItemRow({ item, isFirst, isLast, onUpdate, onDelete, onMoveUp, onMoveDo
           {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
         </button>
         {expanded && (
-          <div className="mt-3 space-y-2">
-            {allGroups.length === 0 ? (
-              <p className="text-xs text-muted-foreground">
-                No option groups yet.{" "}
-                <Link to="/admin/options" className="text-primary hover:underline">Create one in Options →</Link>
-              </p>
-            ) : (
-              <>
-                <p className="text-[11px] text-muted-foreground">
-                  Tick the option groups customers can pick from when ordering this drink.
-                </p>
-                <div className="grid gap-1.5 sm:grid-cols-2">
-                  {allGroups.map((g) => {
-                    const checked = attachedGroupIds.includes(g.id);
-                    return (
-                      <label key={g.id} className="flex items-center gap-2 rounded-lg border border-border px-2.5 py-1.5 text-xs hover:bg-secondary/50">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={(e) => onToggleGroup(g.id, e.target.checked)}
-                        />
-                        <span className="flex-1 truncate font-medium">{g.name}</span>
-                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                          {g.selection_type === "single" ? "Pick 1" : "Multi"}
-                          {g.required ? " · req" : ""}
-                        </span>
-                      </label>
-                    );
-                  })}
-                </div>
-                <Link to="/admin/options" className="inline-block text-[11px] text-primary hover:underline">
-                  Manage option groups & choices →
-                </Link>
-              </>
+          <div className="mt-3 space-y-3">
+            <p className="text-[11px] text-muted-foreground">
+              Edit option groups for this drink. Changes apply globally — toggling a group on/off only affects whether this drink shows it.
+            </p>
+
+            {attachedGroups.length > 0 && (
+              <div className="space-y-2">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Attached to this drink</div>
+                {attachedGroups.map((g) => (
+                  <GroupEditor
+                    key={g.id}
+                    group={g}
+                    expanded={editingGroupId === g.id}
+                    onToggle={() => setEditingGroupId(editingGroupId === g.id ? null : g.id)}
+                    attached
+                    onDetach={() => onToggleGroup(g.id, false)}
+                    reload={reload}
+                  />
+                ))}
+              </div>
             )}
+
+            {unattachedGroups.length > 0 && (
+              <div className="space-y-2">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Available groups</div>
+                <div className="grid gap-1.5 sm:grid-cols-2">
+                  {unattachedGroups.map((g) => (
+                    <button
+                      key={g.id}
+                      onClick={() => onToggleGroup(g.id, true)}
+                      className="flex items-center gap-2 rounded-lg border border-dashed border-border px-2.5 py-1.5 text-xs hover:bg-secondary/50 text-left"
+                    >
+                      <Plus className="h-3 w-3 text-primary" />
+                      <span className="flex-1 truncate font-medium">{g.name}</span>
+                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                        {g.selection_type === "single" ? "Pick 1" : "Multi"}
+                        {g.required ? " · req" : ""}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <NewGroupInline reload={reload} attachToItemId={item.id} nextSort={(allGroups[allGroups.length - 1]?.sort_order ?? 0) + 10} />
           </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+function GroupEditor({ group, expanded, onToggle, attached, onDetach, reload }: {
+  group: GroupWithChoices;
+  expanded: boolean;
+  onToggle: () => void;
+  attached: boolean;
+  onDetach: () => void;
+  reload: () => void;
+}) {
+  const [name, setName] = useState(group.name);
+
+  const updateGroup = async (patch: Partial<GroupWithChoices>) => {
+    const { choices: _c, ...rest } = patch as any;
+    const { error } = await supabase.from("option_groups").update(rest).eq("id", group.id);
+    if (error) { toast.error(error.message); return; }
+    reload();
+  };
+
+  const deleteGroup = async () => {
+    if (!confirm(`Delete option group "${group.name}" entirely (removes from all drinks)?`)) return;
+    const { error } = await supabase.from("option_groups").delete().eq("id", group.id);
+    if (error) { toast.error(error.message); return; }
+    toast.success("Group deleted");
+    reload();
+  };
+
+  const addChoice = async () => {
+    const { error } = await supabase.from("option_choices").insert({
+      group_id: group.id,
+      label: "New choice",
+      price_delta: 0,
+      sort_order: (group.choices[group.choices.length - 1]?.sort_order ?? 0) + 10,
+    });
+    if (error) { toast.error(error.message); return; }
+    reload();
+  };
+
+  return (
+    <div className="rounded-lg border border-border bg-background">
+      <div className="flex items-center gap-2 p-2">
+        <button onClick={onToggle} className="text-muted-foreground hover:text-foreground">
+          {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+        </button>
+        <div className="flex-1 truncate text-xs font-medium">{group.name}</div>
+        <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+          {group.choices.length} {group.choices.length === 1 ? "choice" : "choices"}
+        </span>
+        <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+          {group.selection_type === "single" ? "Pick 1" : "Multi"}{group.required ? " · req" : ""}
+        </span>
+        {attached && (
+          <button onClick={onDetach} title="Remove from this drink" className="rounded-md p-1 text-muted-foreground hover:bg-secondary hover:text-foreground">
+            <X className="h-3 w-3" />
+          </button>
+        )}
+      </div>
+
+      {expanded && (
+        <div className="space-y-3 border-t border-border p-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onBlur={() => name.trim() && name !== group.name && updateGroup({ name: name.trim() })}
+              className="flex-1 min-w-[140px] rounded-md border border-input bg-background px-2 py-1.5 text-xs font-medium"
+            />
+            <select
+              value={group.selection_type}
+              onChange={(e) => updateGroup({ selection_type: e.target.value as "single" | "multi" })}
+              className="rounded-md border border-input bg-background px-2 py-1.5 text-xs"
+            >
+              <option value="single">Single-select</option>
+              <option value="multi">Multi-select</option>
+            </select>
+            <label className="flex items-center gap-1.5 text-xs">
+              <input type="checkbox" checked={group.required} onChange={(e) => updateGroup({ required: e.target.checked })} />
+              Required
+            </label>
+            <button onClick={deleteGroup} className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-1 text-[11px] text-destructive hover:bg-destructive/10">
+              <Trash2 className="h-3 w-3" /> Delete group
+            </button>
+          </div>
+
+          <div className="space-y-1.5">
+            {group.choices.length === 0 && (
+              <div className="text-xs italic text-muted-foreground">No choices yet.</div>
+            )}
+            {group.choices.map((c) => (
+              <ChoiceRow key={c.id} choice={c} reload={reload} />
+            ))}
+            <button onClick={addChoice} className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-border px-3 py-1 text-[11px] text-muted-foreground hover:bg-secondary">
+              <Plus className="h-3 w-3" /> Add choice
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ChoiceRow({ choice, reload }: {
+  choice: { id: string; label: string; price_delta: number; is_default: boolean };
+  reload: () => void;
+}) {
+  const [label, setLabel] = useState(choice.label);
+  const [price, setPrice] = useState(choice.price_delta.toFixed(2));
+
+  const update = async (patch: any) => {
+    const { error } = await supabase.from("option_choices").update(patch).eq("id", choice.id);
+    if (error) { toast.error(error.message); return; }
+    reload();
+  };
+  const del = async () => {
+    if (!confirm("Delete this choice?")) return;
+    const { error } = await supabase.from("option_choices").delete().eq("id", choice.id);
+    if (error) { toast.error(error.message); return; }
+    reload();
+  };
+
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-card p-1.5">
+      <input
+        value={label}
+        onChange={(e) => setLabel(e.target.value)}
+        onBlur={() => label.trim() && label !== choice.label && update({ label: label.trim() })}
+        placeholder="Label"
+        className="flex-1 min-w-[120px] rounded-md border border-input bg-background px-2 py-1 text-xs"
+      />
+      <div className="flex items-center gap-1">
+        <span className="text-[11px] text-muted-foreground">+$</span>
+        <input
+          type="number"
+          step="0.01"
+          min="0"
+          value={price}
+          onChange={(e) => setPrice(e.target.value)}
+          onBlur={() => {
+            const v = Number(price);
+            if (!isNaN(v) && v !== choice.price_delta) update({ price_delta: v });
+            else setPrice(choice.price_delta.toFixed(2));
+          }}
+          className="w-16 rounded-md border border-input bg-background px-2 py-1 text-right text-xs tabular-nums"
+        />
+      </div>
+      <label className="flex items-center gap-1 text-[11px]">
+        <input type="checkbox" checked={choice.is_default} onChange={(e) => update({ is_default: e.target.checked })} />
+        <Check className="h-3 w-3" /> Default
+      </label>
+      <button onClick={del} className="rounded-md p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" aria-label="Delete choice">
+        <X className="h-3 w-3" />
+      </button>
+    </div>
+  );
+}
+
+function NewGroupInline({ reload, attachToItemId, nextSort }: {
+  reload: () => void;
+  attachToItemId: string;
+  nextSort: number;
+}) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [type, setType] = useState<"single" | "multi">("single");
+  const [required, setRequired] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async () => {
+    const trimmed = name.trim();
+    if (!trimmed) { toast.error("Enter a name"); return; }
+    setBusy(true);
+    const { data, error } = await supabase.from("option_groups").insert({
+      name: trimmed,
+      selection_type: type,
+      required,
+      sort_order: nextSort,
+    }).select("id").single();
+    if (error || !data) { setBusy(false); toast.error(error?.message ?? "Failed"); return; }
+    // auto-attach to current item
+    await supabase.from("menu_item_option_groups").insert({ menu_item_id: attachToItemId, group_id: data.id, sort_order: 0 });
+    setBusy(false);
+    setName(""); setRequired(false); setType("single"); setOpen(false);
+    toast.success("Group created");
+    reload();
+  };
+
+  if (!open) {
+    return (
+      <button
+        onClick={() => setOpen(true)}
+        className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-border px-3 py-1.5 text-[11px] text-muted-foreground hover:bg-secondary"
+      >
+        <Plus className="h-3 w-3" /> New option group
+      </button>
+    );
+  }
+
+  return (
+    <div className="rounded-lg border border-border bg-background p-3 space-y-2">
+      <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">New option group</div>
+      <input
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        placeholder="e.g. Syrups"
+        className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-xs"
+      />
+      <div className="flex flex-wrap items-center gap-2">
+        <select value={type} onChange={(e) => setType(e.target.value as any)} className="rounded-md border border-input bg-background px-2 py-1.5 text-xs">
+          <option value="single">Single-select</option>
+          <option value="multi">Multi-select</option>
+        </select>
+        <label className="flex items-center gap-1.5 text-xs">
+          <input type="checkbox" checked={required} onChange={(e) => setRequired(e.target.checked)} />
+          Required
+        </label>
+      </div>
+      <div className="flex gap-2">
+        <button onClick={submit} disabled={busy} className="flex-1 rounded-full bg-primary py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50">
+          {busy ? "…" : "Create & attach"}
+        </button>
+        <button onClick={() => { setOpen(false); setName(""); }} className="rounded-full border border-border px-3 py-1.5 text-xs hover:bg-secondary">
+          Cancel
+        </button>
       </div>
     </div>
   );
@@ -355,7 +576,7 @@ function ItemRow({ item, isFirst, isLast, onUpdate, onDelete, onMoveUp, onMoveDo
 function AddDrawer({ existingIds, nextSort, allGroups, onClose, onAdded }: {
   existingIds: string[];
   nextSort: number;
-  allGroups: OptionGroup[];
+  allGroups: GroupWithChoices[];
   onClose: () => void;
   onAdded: () => void;
 }) {
@@ -420,8 +641,7 @@ function AddDrawer({ existingIds, nextSort, allGroups, onClose, onAdded }: {
             <label className="mb-1 block text-xs font-medium uppercase tracking-wider text-muted-foreground">Customisation options</label>
             {allGroups.length === 0 ? (
               <p className="text-xs text-muted-foreground">
-                No option groups yet.{" "}
-                <Link to="/admin/options" className="text-primary hover:underline">Create one in Options →</Link>
+                No option groups yet. You can create them after adding the item by expanding it on the menu.
               </p>
             ) : (
               <div className="space-y-1.5">

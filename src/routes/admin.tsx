@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet, Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { Coffee, LogOut, ClipboardList, Users, ExternalLink, ShieldCheck, Home, Utensils, SlidersHorizontal } from "lucide-react";
+import { Coffee, LogOut, ClipboardList, Users, ExternalLink, ShieldCheck, Home, Utensils } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 
 export const Route = createFileRoute("/admin")({
@@ -42,7 +42,6 @@ function AdminGate() {
   const tabs = [
     { to: "/admin", label: "Orders", icon: ClipboardList, exact: true },
     { to: "/admin/menu", label: "Menu", icon: Utensils, exact: false },
-    { to: "/admin/options", label: "Options", icon: SlidersHorizontal, exact: false },
     { to: "/admin/signups", label: "Sessions", icon: Users, exact: false },
     { to: "/admin/homepage", label: "Homepage", icon: Home, exact: false },
     { to: "/admin/team", label: "Team", icon: ShieldCheck, exact: false },
