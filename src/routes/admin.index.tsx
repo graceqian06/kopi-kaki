@@ -4,7 +4,13 @@ import { toast } from "sonner";
 import { ChevronRight, History, RotateCcw, X, Pencil, Save, Trash2, Zap } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useMenuItems } from "@/lib/menu";
-import { composeOrderNotes, parseOrderNotes, type MilkChoice } from "@/lib/order-notes";
+import {
+  decodeNotes,
+  encodeSelectionToNotes,
+  useGroupsForMenuItem,
+  type Selection,
+  type GroupWithChoices,
+} from "@/lib/options";
 
 export const Route = createFileRoute("/admin/")({
   component: OrdersPage,
@@ -278,26 +284,44 @@ function OrderRow({
 function EditDrawer({ order, onClose, onSave }: { order: Order; onClose: () => void; onSave: (p: Partial<Order>) => void }) {
   const menuResult = useMenuItems();
   const drinks = menuResult?.items ?? [];
-  const initial = parseOrderNotes(order.notes);
   const [customer_name, setName] = useState(order.customer_name);
   const [drink, setDrink] = useState(order.drink);
   const [size, setSize] = useState(order.size);
-  const [shots, setShots] = useState<number | null>(initial.shots);
-  const [milk, setMilk] = useState<MilkChoice>(initial.milk);
-  const [restNotes, setRestNotes] = useState(initial.rest);
 
-  const adjustShots = (delta: number) => {
-    setShots((prev) => {
-      const base = prev ?? 0;
-      const next = Math.max(0, Math.min(6, base + delta));
-      return next === 0 ? null : next;
+  // Resolve menu_item_id from the saved drink name to load its option groups
+  const menuItem = drinks.find((d) => d.name === drink);
+  const { groups } = useGroupsForMenuItem(menuItem?.id ?? null);
+  const decoded = useMemo(() => decodeNotes(order.notes), [order.notes]);
+  const [selection, setSelection] = useState<Selection>({});
+  const [freeText, setFreeText] = useState(decoded.freeText);
+
+  // When groups load (or drink changes), seed selection from decoded notes by matching group names
+  useEffect(() => {
+    const next: Selection = {};
+    for (const g of groups) {
+      const fromNotes = decoded.selections.find((s) => s.groupName === g.name);
+      next[g.id] = fromNotes ? fromNotes.labels.filter((l) => g.choices.some((c) => c.label === l)) : [];
+    }
+    setSelection(next);
+  }, [groups, decoded]);
+
+  const toggleChoice = (g: GroupWithChoices, label: string) => {
+    setSelection((prev) => {
+      const current = prev[g.id] ?? [];
+      if (g.selection_type === "single") {
+        return { ...prev, [g.id]: current[0] === label ? [] : [label] };
+      }
+      return {
+        ...prev,
+        [g.id]: current.includes(label) ? current.filter((l) => l !== label) : [...current, label],
+      };
     });
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" onClick={onClose}>
-      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-t-2xl border border-border bg-background sm:rounded-2xl">
-        <div className="flex items-center justify-between border-b border-border p-4">
+      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-t-2xl border border-border bg-background sm:rounded-2xl">
+        <div className="sticky top-0 flex items-center justify-between border-b border-border bg-background p-4">
           <div className="font-semibold">Edit order</div>
           <button onClick={onClose} className="rounded-full p-1.5 hover:bg-secondary"><X className="h-4 w-4" /></button>
         </div>
@@ -326,59 +350,40 @@ function EditDrawer({ order, onClose, onSave }: { order: Order; onClose: () => v
               ))}
             </div>
           </Field>
-          <Field label="Espresso shots">
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => adjustShots(-1)}
-                className="h-9 w-9 rounded-full border border-input text-lg font-medium hover:bg-secondary"
-                aria-label="Decrease shots"
-              >
-                −
-              </button>
-              <div className="flex min-w-[3rem] items-center justify-center gap-1 font-display text-lg font-semibold tabular-nums">
-                <Zap className="h-4 w-4 text-primary" />
-                {shots ?? 0}
-              </div>
-              <button
-                type="button"
-                onClick={() => adjustShots(1)}
-                className="h-9 w-9 rounded-full border border-input text-lg font-medium hover:bg-secondary"
-                aria-label="Increase shots"
-              >
-                +
-              </button>
-              <span className="text-xs text-muted-foreground">
-                {shots == null ? "default" : `${shots} shot${shots === 1 ? "" : "s"}`}
-                {shots != null && shots > 1 && <> · +${(shots - 1).toFixed(2)}</>}
-              </span>
-            </div>
-          </Field>
-          <Field label="Milk">
-            <div className="grid grid-cols-3 gap-2">
-              {([
-                { val: null, label: "Default" },
-                { val: "Fresh" as const, label: "Fresh" },
-                { val: "Oat" as const, label: "Oat (+$1)" },
-              ]).map((opt) => (
-                <button
-                  key={opt.label}
-                  type="button"
-                  onClick={() => setMilk(opt.val)}
-                  className={`rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
-                    milk === opt.val ? "border-primary bg-primary/10 text-primary" : "border-input bg-background hover:bg-secondary"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </Field>
+
+          {groups.map((g) => {
+            const current = selection[g.id] ?? [];
+            return (
+              <Field key={g.id} label={g.name}>
+                <div className="grid grid-cols-2 gap-2">
+                  {g.choices.map((c) => {
+                    const active = current.includes(c.label);
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => toggleChoice(g, c.label)}
+                        className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-sm font-medium transition-colors ${
+                          active ? "border-primary bg-primary/10 text-primary" : "border-input bg-background hover:bg-secondary"
+                        }`}
+                      >
+                        <span>{c.label}</span>
+                        {c.price_delta > 0 && (
+                          <span className="text-xs font-normal text-muted-foreground">+${c.price_delta.toFixed(2)}</span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </Field>
+            );
+          })}
+
           <Field label="Notes">
-            <textarea value={restNotes} onChange={(e) => setRestNotes(e.target.value)} rows={3} className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm" />
+            <textarea value={freeText} onChange={(e) => setFreeText(e.target.value)} rows={3} className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm" />
           </Field>
           <button
-            onClick={() => onSave({ customer_name, drink, size, notes: composeOrderNotes(shots, milk, restNotes) })}
+            onClick={() => onSave({ customer_name, drink, size, notes: encodeSelectionToNotes(groups, selection, freeText) })}
             className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-primary py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90"
           >
             <Save className="h-4 w-4" /> Save changes

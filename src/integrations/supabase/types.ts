@@ -14,6 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      menu_item_option_groups: {
+        Row: {
+          group_id: string
+          menu_item_id: string
+          sort_order: number
+        }
+        Insert: {
+          group_id: string
+          menu_item_id: string
+          sort_order?: number
+        }
+        Update: {
+          group_id?: string
+          menu_item_id?: string
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "menu_item_option_groups_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "option_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "menu_item_option_groups_menu_item_id_fkey"
+            columns: ["menu_item_id"]
+            isOneToOne: false
+            referencedRelation: "menu_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       menu_items: {
         Row: {
           available: boolean
@@ -42,6 +75,77 @@ export type Database = {
           id?: string
           name?: string
           price?: number
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      option_choices: {
+        Row: {
+          created_at: string
+          group_id: string
+          id: string
+          is_default: boolean
+          label: string
+          price_delta: number
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          group_id: string
+          id?: string
+          is_default?: boolean
+          label: string
+          price_delta?: number
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          group_id?: string
+          id?: string
+          is_default?: boolean
+          label?: string
+          price_delta?: number
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "option_choices_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "option_groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      option_groups: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          required: boolean
+          selection_type: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          required?: boolean
+          selection_type?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          required?: boolean
+          selection_type?: string
           sort_order?: number
           updated_at?: string
         }
