@@ -416,6 +416,10 @@ export type Database = {
           status: string
         }[]
       }
+      delete_session_signup: {
+        Args: { _owner_token: string; _signup_id: string }
+        Returns: boolean
+      }
       demote_admin: { Args: { _user_id: string }; Returns: undefined }
       get_my_lockout_weeks: {
         Args: { _handle: string }
