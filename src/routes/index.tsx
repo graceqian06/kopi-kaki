@@ -55,6 +55,16 @@ function MenuPage() {
   const menuResult = useMenuItems();
   const drinks = menuResult?.items ?? [];
 
+  useEffect(() => {
+    const load = () => fetchHomeContent().then(setContent);
+    load();
+    const channel = supabase
+      .channel("site-content-home")
+      .on("postgres_changes", { event: "*", schema: "public", table: "site_content" }, () => load())
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, []);
+
   if (!content) {
     return (
       <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16" aria-busy="true">
@@ -66,16 +76,6 @@ function MenuPage() {
       </main>
     );
   }
-
-  useEffect(() => {
-    const load = () => fetchHomeContent().then(setContent);
-    load();
-    const channel = supabase
-      .channel("site-content-home")
-      .on("postgres_changes", { event: "*", schema: "public", table: "site_content" }, () => load())
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, []);
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
