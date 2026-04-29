@@ -21,17 +21,26 @@ type Item = {
 
 function MenuAdminPage() {
   const [items, setItems] = useState<Item[]>([]);
+  const [groups, setGroups] = useState<OptionGroup[]>([]);
+  const [itemGroups, setItemGroups] = useState<Record<string, string[]>>({});
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
 
   const load = async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from("menu_items")
-      .select("id,name,description,price,available,sort_order")
-      .order("sort_order", { ascending: true });
-    if (error) toast.error(error.message);
-    setItems(((data ?? []) as Item[]).map((d) => ({ ...d, price: Number(d.price) })));
+    const [itemsRes, groupsRes, linksRes] = await Promise.all([
+      supabase.from("menu_items").select("id,name,description,price,available,sort_order").order("sort_order", { ascending: true }),
+      supabase.from("option_groups").select("id,name,required,selection_type").order("sort_order", { ascending: true }),
+      supabase.from("menu_item_option_groups").select("menu_item_id,group_id,sort_order").order("sort_order", { ascending: true }),
+    ]);
+    if (itemsRes.error) toast.error(itemsRes.error.message);
+    setItems(((itemsRes.data ?? []) as Item[]).map((d) => ({ ...d, price: Number(d.price) })));
+    setGroups((groupsRes.data ?? []) as OptionGroup[]);
+    const map: Record<string, string[]> = {};
+    for (const link of (linksRes.data ?? []) as { menu_item_id: string; group_id: string }[]) {
+      (map[link.menu_item_id] ??= []).push(link.group_id);
+    }
+    setItemGroups(map);
     setLoading(false);
   };
   useEffect(() => {
@@ -39,9 +48,29 @@ function MenuAdminPage() {
     const channel = supabase
       .channel("admin-menu")
       .on("postgres_changes", { event: "*", schema: "public", table: "menu_items" }, () => load())
+      .on("postgres_changes", { event: "*", schema: "public", table: "option_groups" }, () => load())
+      .on("postgres_changes", { event: "*", schema: "public", table: "menu_item_option_groups" }, () => load())
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, []);
+
+  const toggleGroup = async (itemId: string, groupId: string, attach: boolean) => {
+    if (attach) {
+      const sort_order = (itemGroups[itemId]?.length ?? 0) * 10;
+      const { error } = await supabase.from("menu_item_option_groups").insert({ menu_item_id: itemId, group_id: groupId, sort_order });
+      if (error) { toast.error(error.message); return; }
+    } else {
+      const { error } = await supabase.from("menu_item_option_groups").delete().eq("menu_item_id", itemId).eq("group_id", groupId);
+      if (error) { toast.error(error.message); return; }
+    }
+    setItemGroups((prev) => {
+      const next = { ...prev };
+      const cur = new Set(next[itemId] ?? []);
+      if (attach) cur.add(groupId); else cur.delete(groupId);
+      next[itemId] = [...cur];
+      return next;
+    });
+  };
 
   const updateField = async (item: Item, patch: Partial<Item>) => {
     const next = { ...item, ...patch };
