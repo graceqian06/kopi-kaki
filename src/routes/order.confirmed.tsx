@@ -100,6 +100,13 @@ function ConfirmedPage() {
             {!hasNumber && (
               <p className="mt-3 text-xs text-muted-foreground">Assigning your receipt number…</p>
             )}
+            <div
+              key={`status-${order.status}`}
+              className="mt-6 inline-flex items-center gap-2 rounded-full border border-border bg-background/60 px-4 py-1.5 text-sm font-medium animate-in fade-in slide-in-from-bottom-1 duration-300"
+            >
+              <span className={`h-2 w-2 rounded-full ${statusDot(order.status)} ${order.status === "ready" ? "animate-pulse" : ""}`} />
+              <span className="capitalize">{statusLabel(order.status)}</span>
+            </div>
           </div>
           <div className="mt-6 rounded-2xl border border-border bg-card p-6 text-left">
             <Row label="Name" value={order.customer_name} />
