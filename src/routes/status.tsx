@@ -175,7 +175,7 @@ function OrderCard({ order, onChanged }: { order: Order; onChanged: () => void }
     onChanged();
   };
 
-  const { shots, rest } = parseNotes(order.notes);
+  const { shots, milk, rest } = parseOrderNotes(order.notes);
   const isTemp = order.size === "Iced" || order.size === "Hot";
   return (
     <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
@@ -199,6 +199,11 @@ function OrderCard({ order, onChanged }: { order: Order; onChanged: () => void }
               {shots != null && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 font-medium tabular-nums">
                   {shots} shot{shots > 1 ? "s" : ""}
+                </span>
+              )}
+              {milk && (
+                <span className="inline-flex rounded-full bg-secondary px-2 py-0.5 font-medium">
+                  {milk} milk
                 </span>
               )}
             </div>
