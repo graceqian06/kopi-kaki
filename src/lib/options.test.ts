@@ -7,11 +7,9 @@ const tempGroup: GroupWithChoices = {
   selection_type: "single",
   required: true,
   sort_order: 0,
-  created_at: "",
-  updated_at: "",
   choices: [
-    { id: "c-hot", group_id: "g-temp", label: "Hot", price_delta: 0, is_default: true, sort_order: 0, created_at: "", updated_at: "" },
-    { id: "c-iced", group_id: "g-temp", label: "Iced", price_delta: 0, is_default: false, sort_order: 1, created_at: "", updated_at: "" },
+    { id: "c-hot", group_id: "g-temp", label: "Hot", price_delta: 0, is_default: true, sort_order: 0 },
+    { id: "c-iced", group_id: "g-temp", label: "Iced", price_delta: 0, is_default: false, sort_order: 1 },
   ],
 };
 
@@ -21,12 +19,10 @@ const shotsGroup: GroupWithChoices = {
   selection_type: "single",
   required: true,
   sort_order: 1,
-  created_at: "",
-  updated_at: "",
   choices: [
-    { id: "s1", group_id: "g-shots", label: "1 shot", price_delta: 0, is_default: true, sort_order: 0, created_at: "", updated_at: "" },
-    { id: "s2", group_id: "g-shots", label: "2 shots", price_delta: 1, is_default: false, sort_order: 1, created_at: "", updated_at: "" },
-    { id: "s3", group_id: "g-shots", label: "3 shots", price_delta: 2, is_default: false, sort_order: 2, created_at: "", updated_at: "" },
+    { id: "s1", group_id: "g-shots", label: "1 shot", price_delta: 0, is_default: true, sort_order: 0 },
+    { id: "s2", group_id: "g-shots", label: "2 shots", price_delta: 1, is_default: false, sort_order: 1 },
+    { id: "s3", group_id: "g-shots", label: "3 shots", price_delta: 2, is_default: false, sort_order: 2 },
   ],
 };
 
@@ -36,11 +32,9 @@ const milkGroup: GroupWithChoices = {
   selection_type: "multi",
   required: false,
   sort_order: 2,
-  created_at: "",
-  updated_at: "",
   choices: [
-    { id: "m1", group_id: "g-milk", label: "Fresh milk", price_delta: 0, is_default: false, sort_order: 0, created_at: "", updated_at: "" },
-    { id: "m2", group_id: "g-milk", label: "Oat milk", price_delta: 1, is_default: false, sort_order: 1, created_at: "", updated_at: "" },
+    { id: "m1", group_id: "g-milk", label: "Fresh milk", price_delta: 0, is_default: false, sort_order: 0 },
+    { id: "m2", group_id: "g-milk", label: "Oat milk", price_delta: 1, is_default: false, sort_order: 1 },
   ],
 };
 
