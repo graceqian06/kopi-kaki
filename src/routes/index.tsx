@@ -42,14 +42,21 @@ function MenuPage() {
   const drinks = menuResult?.items ?? [];
 
   useEffect(() => {
-    supabase
-      .from("site_content")
-      .select("hero_eyebrow,hero_headline,hero_headline_accent,hero_subheading,special_enabled,special_title,special_description,special_image_url")
-      .eq("id", "home")
-      .maybeSingle()
-      .then(({ data }) => {
-        if (data) setContent(data as SiteContent);
-      });
+    const load = () =>
+      supabase
+        .from("site_content")
+        .select("hero_eyebrow,hero_headline,hero_headline_accent,hero_subheading,special_enabled,special_title,special_description,special_image_url")
+        .eq("id", "home")
+        .maybeSingle()
+        .then(({ data }) => {
+          if (data) setContent(data as SiteContent);
+        });
+    load();
+    const channel = supabase
+      .channel("site-content-home")
+      .on("postgres_changes", { event: "*", schema: "public", table: "site_content" }, () => load())
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
   }, []);
 
   return (

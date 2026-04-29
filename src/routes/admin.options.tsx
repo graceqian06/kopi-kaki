@@ -32,7 +32,16 @@ function OptionsAdminPage() {
     setLinks(map);
     setLoading(false);
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+    const channel = supabase
+      .channel("admin-options")
+      .on("postgres_changes", { event: "*", schema: "public", table: "option_groups" }, () => load())
+      .on("postgres_changes", { event: "*", schema: "public", table: "option_choices" }, () => load())
+      .on("postgres_changes", { event: "*", schema: "public", table: "menu_item_option_groups" }, () => load())
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, []);
 
   const updateGroup = async (id: string, patch: Partial<GroupWithChoices>) => {
     const { choices: _c, ...rest } = patch as any;
