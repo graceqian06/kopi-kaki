@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { z } from "zod";
 import { CheckCircle2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { parseOrderNotes } from "@/lib/order-notes";
 
 export const Route = createFileRoute("/order/confirmed")({
   validateSearch: z.object({ id: z.string() }),
