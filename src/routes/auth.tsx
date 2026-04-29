@@ -21,10 +21,22 @@ function AuthPage() {
   const [busy, setBusy] = useState(false);
   const [otpStage, setOtpStage] = useState<"email" | "code">("email");
   const [otpCode, setOtpCode] = useState("");
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  // Capture whether we already had a session on first render after auth resolves.
+  // We only auto-redirect in that case; otherwise the redirect would fire
+  // mid-flow (right after sendOtp/verifyOtp) and unmount the form.
+  const [hadSessionAtMount, setHadSessionAtMount] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (hadSessionAtMount === null && !loading) {
+      setHadSessionAtMount(!!session);
+    }
+  }, [loading, session, hadSessionAtMount]);
+
 
   const sendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
+    setErrorMsg(null);
     try {
       const { error } = await supabase.auth.signInWithOtp({
         email,
@@ -38,7 +50,9 @@ function AuthPage() {
       setOtpStage("code");
       toast.success("Code sent — check your email");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not send code");
+      const msg = err instanceof Error ? err.message : "Could not send code";
+      setErrorMsg(msg);
+      toast.error(msg);
     } finally {
       setBusy(false);
     }
@@ -47,6 +61,7 @@ function AuthPage() {
   const verifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
+    setErrorMsg(null);
     try {
       const { error } = await supabase.auth.verifyOtp({
         email,
@@ -56,18 +71,34 @@ function AuthPage() {
       if (error) throw error;
       toast.success("Signed in");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Invalid code");
+      const msg = err instanceof Error ? err.message : "Invalid code";
+      setErrorMsg(msg);
+      toast.error(msg);
     } finally {
       setBusy(false);
     }
   };
 
   useEffect(() => {
-    if (!loading && session) {
-      // Send admins to admin shell, regular users home
+    // Only redirect if we already had a session when this page loaded.
+    // Otherwise the redirect would interrupt the OTP/sign-in flow before
+    // the code input has a chance to render.
+    if (!loading && session && hadSessionAtMount) {
       navigate({ to: isAdmin ? "/admin" : "/" });
     }
-  }, [loading, session, isAdmin, navigate]);
+  }, [loading, session, isAdmin, navigate, hadSessionAtMount]);
+
+  // After a successful OTP verification (session arrives mid-flow), redirect.
+  useEffect(() => {
+    if (!loading && session && otpStage === "code" && !busy) {
+      navigate({ to: isAdmin ? "/admin" : "/" });
+    }
+    // Also redirect on successful password sign-in
+    if (!loading && session && (mode === "signin" || mode === "signup") && !busy) {
+      navigate({ to: isAdmin ? "/admin" : "/" });
+    }
+  }, [session, isAdmin, loading, otpStage, mode, busy, navigate]);
+
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -122,6 +153,12 @@ function AuthPage() {
               : "The first account becomes admin."}
           </p>
 
+          {errorMsg && (
+            <div className="mt-4 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+              {errorMsg}
+            </div>
+          )}
+
           {mode === "otp" ? (
             otpStage === "email" ? (
               <form onSubmit={sendOtp} className="mt-6 space-y-3">
@@ -166,7 +203,7 @@ function AuthPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => { setOtpStage("email"); setOtpCode(""); }}
+                  onClick={() => { setOtpStage("email"); setOtpCode(""); setErrorMsg(null); }}
                   className="w-full rounded-full border border-border py-2 text-xs font-medium text-muted-foreground hover:bg-secondary"
                 >
                   Use a different email
@@ -227,7 +264,7 @@ function AuthPage() {
 
               <p className="mt-4 text-center text-sm text-muted-foreground">
                 {mode === "signin" ? "Need an account?" : "Have an account?"}{" "}
-                <button onClick={() => setMode(mode === "signin" ? "signup" : "signin")} className="font-medium text-primary hover:underline">
+                <button type="button" onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setErrorMsg(null); }} className="font-medium text-primary hover:underline">
                   {mode === "signin" ? "Create one" : "Sign in"}
                 </button>
               </p>
@@ -236,7 +273,8 @@ function AuthPage() {
 
           <div className="mt-6 border-t border-border pt-4 text-center">
             <button
-              onClick={() => { setMode(mode === "otp" ? "signin" : "otp"); setOtpStage("email"); }}
+              type="button"
+              onClick={() => { setMode(mode === "otp" ? "signin" : "otp"); setOtpStage("email"); setOtpCode(""); setErrorMsg(null); }}
               className="text-xs font-medium text-muted-foreground hover:text-foreground hover:underline"
             >
               {mode === "otp" ? "Use password instead" : "Sign in with email code instead"}
