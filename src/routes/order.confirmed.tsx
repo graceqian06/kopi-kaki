@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { CheckCircle2 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { getOrderToken, supabaseWithOwnerToken } from "@/lib/order-token";
 import { decodeNotes } from "@/lib/options";
 
 export const Route = createFileRoute("/order/confirmed")({
@@ -20,9 +20,18 @@ function ConfirmedPage() {
 
   useEffect(() => {
     let cancelled = false;
+    const token = getOrderToken(id);
+
+    if (!token) {
+      // No saved ownership token in this browser — can't read the order.
+      setLoading(false);
+      return;
+    }
+
+    const client = supabaseWithOwnerToken(token);
 
     const fetchOrder = async () => {
-      const { data } = await supabase
+      const { data } = await client
         .from("orders")
         .select("customer_name,drink,size,notes,status,queue_number")
         .eq("id", id)
@@ -34,8 +43,9 @@ function ConfirmedPage() {
 
     fetchOrder();
 
-    // Realtime: receipt # appears the instant the DB trigger writes it
-    const channel = supabase
+    // Realtime: receipt # appears the instant the DB trigger writes it.
+    // The token-bearing client also satisfies the RLS policy on subscriptions.
+    const channel = client
       .channel(`order-confirmed-${id}`)
       .on(
         "postgres_changes",
@@ -51,7 +61,7 @@ function ConfirmedPage() {
     const TERMINAL = new Set(["done", "cancelled"]);
     const interval = setInterval(async () => {
       if (cancelled) return clearInterval(interval);
-      const { data } = await supabase
+      const { data } = await client
         .from("orders")
         .select("customer_name,drink,size,notes,status,queue_number")
         .eq("id", id)
@@ -66,7 +76,7 @@ function ConfirmedPage() {
     return () => {
       cancelled = true;
       clearInterval(interval);
-      supabase.removeChannel(channel);
+      client.removeChannel(channel);
     };
   }, [id]);
 
