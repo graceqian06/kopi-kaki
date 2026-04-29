@@ -203,7 +203,7 @@ function AuthPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => { setOtpStage("email"); setOtpCode(""); }}
+                  onClick={() => { setOtpStage("email"); setOtpCode(""); setErrorMsg(null); }}
                   className="w-full rounded-full border border-border py-2 text-xs font-medium text-muted-foreground hover:bg-secondary"
                 >
                   Use a different email
