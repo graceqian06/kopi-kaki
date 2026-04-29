@@ -110,7 +110,7 @@ function ConfirmedPage() {
             </div>
           </div>
           {(() => {
-            const { shots, rest } = parseNotes(order.notes);
+            const { shots, milk, rest } = parseOrderNotes(order.notes);
             const isTemp = order.size === "Iced" || order.size === "Hot";
             return (
               <div className="mt-6 rounded-2xl border border-border bg-card p-6 text-left">
@@ -141,6 +141,7 @@ function ConfirmedPage() {
                     }
                   />
                 )}
+                {milk && <Row label="Milk" value={`${milk} milk`} />}
                 {rest && <Row label="Notes" value={rest} />}
                 <Row label="Status" value={<span className="capitalize">{order.status}</span>} />
                 <p className="mt-4 text-xs text-muted-foreground">Order #{id.slice(0, 8)}</p>
