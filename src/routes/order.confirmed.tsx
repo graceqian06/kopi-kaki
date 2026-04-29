@@ -141,3 +141,25 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
     </div>
   );
 }
+
+function statusDot(status: string) {
+  switch (status) {
+    case "pending": return "bg-muted-foreground";
+    case "preparing": return "bg-amber-500";
+    case "ready": return "bg-emerald-500";
+    case "done": return "bg-primary";
+    case "cancelled": return "bg-destructive";
+    default: return "bg-muted-foreground";
+  }
+}
+
+function statusLabel(status: string) {
+  switch (status) {
+    case "pending": return "Waiting in queue";
+    case "preparing": return "Being prepared";
+    case "ready": return "Ready for collection";
+    case "done": return "Collected";
+    case "cancelled": return "Cancelled";
+    default: return status;
+  }
+}
