@@ -352,15 +352,17 @@ function ItemRow({ item, isFirst, isLast, onUpdate, onDelete, onMoveUp, onMoveDo
   );
 }
 
-function AddDrawer({ existingIds, nextSort, onClose, onAdded }: {
+function AddDrawer({ existingIds, nextSort, allGroups, onClose, onAdded }: {
   existingIds: string[];
   nextSort: number;
+  allGroups: OptionGroup[];
   onClose: () => void;
   onAdded: () => void;
 }) {
   const [name, setName] = useState("");
   const [desc, setDesc] = useState("");
   const [price, setPrice] = useState("5.00");
+  const [selectedGroups, setSelectedGroups] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
 
   const submit = async () => {
@@ -383,16 +385,21 @@ function AddDrawer({ existingIds, nextSort, onClose, onAdded }: {
       available: true,
       sort_order: nextSort,
     });
+    if (error) { setBusy(false); toast.error(error.message); return; }
+    if (selectedGroups.length > 0) {
+      const links = selectedGroups.map((group_id, i) => ({ menu_item_id: id, group_id, sort_order: i * 10 }));
+      const { error: linkErr } = await supabase.from("menu_item_option_groups").insert(links);
+      if (linkErr) toast.error(`Item created but failed to attach options: ${linkErr.message}`);
+    }
     setBusy(false);
-    if (error) { toast.error(error.message); return; }
     toast.success("Added");
     onAdded();
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" onClick={onClose}>
-      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-t-2xl border border-border bg-background sm:rounded-2xl">
-        <div className="flex items-center justify-between border-b border-border p-4">
+      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-t-2xl border border-border bg-background sm:rounded-2xl">
+        <div className="sticky top-0 flex items-center justify-between border-b border-border bg-background p-4">
           <div className="font-semibold">Add menu item</div>
           <button onClick={onClose} className="rounded-full p-1.5 hover:bg-secondary"><X className="h-4 w-4" /></button>
         </div>
@@ -408,6 +415,39 @@ function AddDrawer({ existingIds, nextSort, onClose, onAdded }: {
           <div>
             <label className="mb-1 block text-xs font-medium uppercase tracking-wider text-muted-foreground">Price ($)</label>
             <input type="number" step="0.01" min="0" value={price} onChange={(e) => setPrice(e.target.value)} className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium uppercase tracking-wider text-muted-foreground">Customisation options</label>
+            {allGroups.length === 0 ? (
+              <p className="text-xs text-muted-foreground">
+                No option groups yet.{" "}
+                <Link to="/admin/options" className="text-primary hover:underline">Create one in Options →</Link>
+              </p>
+            ) : (
+              <div className="space-y-1.5">
+                {allGroups.map((g) => {
+                  const checked = selectedGroups.includes(g.id);
+                  return (
+                    <label key={g.id} className="flex items-center gap-2 rounded-lg border border-border px-2.5 py-1.5 text-xs hover:bg-secondary/50">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(e) =>
+                          setSelectedGroups((prev) =>
+                            e.target.checked ? [...prev, g.id] : prev.filter((x) => x !== g.id)
+                          )
+                        }
+                      />
+                      <span className="flex-1 truncate font-medium">{g.name}</span>
+                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                        {g.selection_type === "single" ? "Pick 1" : "Multi"}
+                        {g.required ? " · req" : ""}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            )}
           </div>
           <button onClick={submit} disabled={busy} className="mt-2 w-full rounded-full bg-primary py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50">
             {busy ? "…" : "Add item"}
