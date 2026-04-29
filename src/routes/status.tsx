@@ -48,21 +48,25 @@ function StatusPage() {
     if (!term) { setResults(null); return; }
     setLoading(true);
 
-    // Try as confirmation code first (8-char prefix of UUID)
-    const isCode = /^[0-9a-f]{4,}$/i.test(term);
-    let data: Order[] | null = null;
+    const normalized = term.toLowerCase().replace(/[^0-9a-f-]/gi, "");
+    // Code = hex prefix of UUID. Match if the term looks hex-like.
+    const isCode = /^[0-9a-f-]{4,}$/i.test(term) && /^[0-9a-f]/i.test(term);
+    let data: Order[] = [];
 
     if (isCode) {
-      const { data: byId } = await supabase
+      // Fetch a recent window and filter by id prefix client-side
+      // (Postgres uuid columns can't be ilike'd directly).
+      const { data: recent } = await supabase
         .from("orders")
         .select("*")
-        .ilike("id", `${term.toLowerCase()}%`)
         .order("created_at", { ascending: false })
-        .limit(10);
-      data = (byId as Order[]) ?? [];
+        .limit(500);
+      data = ((recent as Order[]) ?? []).filter((o) =>
+        o.id.toLowerCase().startsWith(normalized)
+      );
     }
 
-    if (!data || data.length === 0) {
+    if (data.length === 0) {
       const { data: byName } = await supabase
         .from("orders")
         .select("*")
