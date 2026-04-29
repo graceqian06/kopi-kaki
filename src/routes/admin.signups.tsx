@@ -261,10 +261,12 @@ function SignupsPage() {
                   const used = counts.get(s.id) ?? 0;
                   const full = used >= s.max_capacity;
                   return (
-                    <div key={s.id} className="rounded-2xl border border-border bg-card p-4">
-                      <div className="font-medium">{s.label.replace(/^Monday\s*/, "")}</div>
-                      <div className={`mt-2 text-sm font-medium ${full ? "text-destructive" : "text-primary"}`}>
-                        {used} / {s.max_capacity} confirmed
+                    <div key={s.id} className="rounded-2xl border border-border bg-card p-3 sm:p-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="font-medium">{s.label.replace(/^Monday\s*/, "")}</div>
+                        <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${full ? "bg-destructive/15 text-destructive" : "bg-primary/15 text-primary"}`}>
+                          {used}/{s.max_capacity}
+                        </span>
                       </div>
                       <label className="mt-3 block text-xs font-medium uppercase tracking-wider text-muted-foreground">Max capacity</label>
                       <input
@@ -279,7 +281,7 @@ function SignupsPage() {
                         }}
                         className="mt-1 w-full rounded-lg border border-input bg-background px-3 py-1.5 text-sm"
                       />
-                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <div className="mt-3 flex items-center gap-2">
                         <button
                           onClick={() => togglePublished(s)}
                           className={`flex-1 rounded-full px-3 py-1.5 text-xs font-medium ${s.published ? "bg-primary text-primary-foreground" : "border border-border hover:bg-secondary"}`}
