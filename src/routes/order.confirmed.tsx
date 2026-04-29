@@ -113,10 +113,7 @@ function ConfirmedPage() {
 
 
       <div className="mt-8 flex flex-wrap justify-center gap-3">
-        <Link to="/order/receipt" search={{ id }} className="rounded-full bg-primary px-6 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90">
-          View receipt
-        </Link>
-        <Link to="/status" search={{ q: id.slice(0, 8) }} className="rounded-full border border-border px-6 py-2.5 text-sm font-medium hover:bg-secondary">
+        <Link to="/status" search={{ q: id.slice(0, 8) }} className="rounded-full bg-primary px-6 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90">
           Track order
         </Link>
         <Link to="/" className="rounded-full border border-border px-6 py-2.5 text-sm font-medium hover:bg-secondary">

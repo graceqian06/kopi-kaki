@@ -9,7 +9,7 @@ const searchSchema = z.object({
   drink: z.string().optional(),
 });
 
-export const Route = createFileRoute("/order")({
+export const Route = createFileRoute("/order/")({
   validateSearch: searchSchema,
   head: () => ({ meta: [{ title: "Order — RC4 Coffee Academy" }] }),
   component: OrderPage,
