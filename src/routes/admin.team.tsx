@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 
 export const Route = createFileRoute("/admin/team")({
-  head: () => ({ meta: [{ title: "Team — Hearth & Bean Admin" }] }),
+  head: () => ({ meta: [{ title: "Team — RC4 Coffee Academy Admin" }] }),
   component: TeamPage,
 });
 
