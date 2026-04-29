@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ChevronRight, History, RotateCcw, X, Pencil, Save, Trash2 } from "lucide-react";
+import { ChevronRight, History, RotateCcw, X, Pencil, Save, Trash2, Zap } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useMenuItems } from "@/lib/menu";
 
@@ -102,6 +102,7 @@ function OrdersPage() {
           <p className="mt-1 text-sm text-muted-foreground">Update status, edit details, or revert mistakes.</p>
         </div>
         <div className="flex items-center gap-3">
+          <RecentOrdersTicker orders={orders} />
           <span className="text-sm text-muted-foreground">{orders.length} total</span>
           <button
             onClick={async () => {
@@ -384,4 +385,35 @@ function StatusBadge({ status }: { status: string }) {
 
 function Empty({ text }: { text: string }) {
   return <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center text-muted-foreground">{text}</div>;
+}
+
+function RecentOrdersTicker({ orders }: { orders: Order[] }) {
+  // Tick every second so the rolling 60s window stays accurate
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const recent = useMemo(
+    () => orders.filter((o) => now - new Date(o.created_at).getTime() < 60_000).length,
+    [orders, now]
+  );
+
+  const active = recent > 0;
+  return (
+    <span
+      key={recent}
+      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+        active
+          ? "bg-primary/15 text-primary animate-in fade-in zoom-in-95 duration-300"
+          : "bg-secondary text-muted-foreground"
+      }`}
+      title="New orders in the last 60 seconds"
+    >
+      <Zap className={`h-3.5 w-3.5 ${active ? "animate-pulse" : ""}`} />
+      <span className="tabular-nums">{recent}</span>
+      <span className="hidden sm:inline">in last 60s</span>
+    </span>
+  );
 }
