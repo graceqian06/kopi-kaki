@@ -22,10 +22,16 @@ function AuthPage() {
   const [otpStage, setOtpStage] = useState<"email" | "code">("email");
   const [otpCode, setOtpCode] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  // Snapshot whether the user already had a session at mount. Used to avoid
-  // auto-redirecting mid-flow if the session arrives DURING an OTP exchange
-  // (which would unmount the form before the code input appears).
-  const [hadSessionAtMount] = useState(() => false);
+  // Capture whether we already had a session on first render after auth resolves.
+  // We only auto-redirect in that case; otherwise the redirect would fire
+  // mid-flow (right after sendOtp/verifyOtp) and unmount the form.
+  const [hadSessionAtMount, setHadSessionAtMount] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (hadSessionAtMount === null && !loading) {
+      setHadSessionAtMount(!!session);
+    }
+  }, [loading, session, hadSessionAtMount]);
+
 
   const sendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
