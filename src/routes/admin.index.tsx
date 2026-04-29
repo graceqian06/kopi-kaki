@@ -1,10 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ChevronRight, History, RotateCcw, X, Pencil, Save, Trash2, Zap } from "lucide-react";
+import { ChevronRight, History, RotateCcw, X, Pencil, Save, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useMenuItems } from "@/lib/menu";
-import { composeOrderNotes, parseOrderNotes, type MilkChoice } from "@/lib/order-notes";
+import {
+  decodeNotes,
+  encodeSelectionToNotes,
+  useGroupsForMenuItem,
+  type Selection,
+  type GroupWithChoices,
+} from "@/lib/options";
 
 export const Route = createFileRoute("/admin/")({
   component: OrdersPage,
