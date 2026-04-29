@@ -83,12 +83,23 @@ function SessionsPage() {
 
   useEffect(() => {
     loadPublic();
+    // Realtime: only `sessions` is published (signups table is excluded for privacy)
     const channel = supabase
       .channel("sessions-public")
-      .on("postgres_changes", { event: "*", schema: "public", table: "session_signups" }, () => { loadPublic(); loadMine(); })
       .on("postgres_changes", { event: "*", schema: "public", table: "sessions" }, () => loadPublic())
       .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    // Polling fallback every 15s so seat counts and own-signup status stay fresh
+    const poll = setInterval(() => { loadPublic(); loadMine(); }, 15_000);
+    // Refresh immediately when the tab regains focus
+    const onVis = () => { if (document.visibilityState === "visible") { loadPublic(); loadMine(); } };
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("focus", onVis);
+    return () => {
+      supabase.removeChannel(channel);
+      clearInterval(poll);
+      document.removeEventListener("visibilitychange", onVis);
+      window.removeEventListener("focus", onVis);
+    };
   }, []);
 
   useEffect(() => { loadMine(); }, [normHandle]);
