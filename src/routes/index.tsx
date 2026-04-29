@@ -19,7 +19,7 @@ const FALLBACK: SiteContent = {
   hero_eyebrow: "Today's pour",
   hero_headline: "Slow coffee,",
   hero_headline_accent: "made with care.",
-  hero_subheading: "Order ahead and skip the line, or join one of our weekly tasting sessions.",
+  hero_subheading: "Order ahead and skip the line, or join one of our weekly sessions.",
   special_enabled: false,
   special_title: "",
   special_description: "",
