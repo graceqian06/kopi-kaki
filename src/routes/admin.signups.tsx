@@ -16,6 +16,7 @@ type Session = {
   week_number: number;
   max_capacity: number;
   published: boolean;
+  signups_locked: boolean;
   special_drink: string;
 };
 type Signup = {
