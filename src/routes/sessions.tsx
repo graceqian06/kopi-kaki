@@ -224,6 +224,7 @@ function SessionsPage() {
           <ul className="mt-2 space-y-1.5 text-sm">
             {Array.from(userSignupBySession.values()).map((sg) => {
               const sess = sessions.find((x) => x.id === sg.session_id);
+              const sessLocked = sess?.signups_locked ?? false;
               return (
                 <li key={sg.id} className="flex flex-wrap items-center justify-between gap-2">
                   <span>
@@ -241,12 +242,18 @@ function SessionsPage() {
                        sg.status === "waitlisted" ? "Waitlisted" :
                        "Pending review"}
                     </span>
-                    <button
-                      onClick={() => unpoll(sg.id)}
-                      className="rounded-full border border-border px-2.5 py-0.5 text-xs font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive hover:border-destructive/40 transition-colors"
-                    >
-                      Unpoll
-                    </button>
+                    {sessLocked ? (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-0.5 text-xs font-medium text-muted-foreground" title="Signups are locked by the organisers — message an admin if you need to drop out.">
+                        <Lock className="h-3 w-3" /> Locked
+                      </span>
+                    ) : (
+                      <button
+                        onClick={() => unpoll(sg.id)}
+                        className="rounded-full border border-border px-2.5 py-0.5 text-xs font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive hover:border-destructive/40 transition-colors"
+                      >
+                        Unpoll
+                      </button>
+                    )}
                   </span>
                 </li>
               );
