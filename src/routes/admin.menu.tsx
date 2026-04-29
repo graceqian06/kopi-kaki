@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Plus, X, GripVertical, ArrowUp, ArrowDown, Settings2, ChevronDown, ChevronUp, Trash2, Check } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { fetchGroupsForMenuItem, type GroupWithChoices } from "@/lib/options";
+import { fetchGroupsForMenuItem, type GroupWithChoices, type OptionChoice } from "@/lib/options";
 
 export const Route = createFileRoute("/admin/menu")({
   component: MenuAdminPage,
