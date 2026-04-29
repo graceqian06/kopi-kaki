@@ -229,6 +229,7 @@ function SessionsPage() {
             {Array.from(userSignupBySession.values()).map((sg) => {
               const sess = sessions.find((x) => x.id === sg.session_id);
               const sessLocked = sess?.signups_locked ?? false;
+              const hasToken = !!readTokens()[sg.id];
               return (
                 <li key={sg.id} className="flex flex-wrap items-center justify-between gap-2">
                   <span>
