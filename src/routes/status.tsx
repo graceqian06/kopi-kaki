@@ -173,6 +173,8 @@ function OrderCard({ order, onChanged }: { order: Order; onChanged: () => void }
     onChanged();
   };
 
+  const { shots, rest } = parseNotes(order.notes);
+  const isTemp = order.size === "Iced" || order.size === "Hot";
   return (
     <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
       <div className="flex items-start justify-between gap-4">
@@ -182,13 +184,27 @@ function OrderCard({ order, onChanged }: { order: Order; onChanged: () => void }
           </div>
           <div>
             <div className="font-display text-lg font-semibold">
-              {order.drink} <span className="text-muted-foreground">({order.size})</span>
+              {order.drink}
             </div>
-            <div className="text-sm text-muted-foreground">
+            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+              {isTemp ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 font-medium">
+                  <span aria-hidden>{order.size === "Iced" ? "🧊" : "☕"}</span> {order.size}
+                </span>
+              ) : (
+                <span className="inline-flex rounded-full bg-secondary px-2 py-0.5 font-medium">{order.size}</span>
+              )}
+              {shots != null && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 font-medium tabular-nums">
+                  {shots} shot{shots > 1 ? "s" : ""}
+                </span>
+              )}
+            </div>
+            <div className="mt-1.5 text-sm text-muted-foreground">
               {order.customer_name} · #{order.id.slice(0, 8)}
             </div>
-            {order.notes && (
-              <div className="mt-1 text-sm italic text-muted-foreground">"{order.notes}"</div>
+            {rest && (
+              <div className="mt-1 text-sm italic text-muted-foreground">"{rest}"</div>
             )}
           </div>
         </div>
@@ -247,4 +263,13 @@ function OrderCard({ order, onChanged }: { order: Order; onChanged: () => void }
       )}
     </div>
   );
+}
+
+
+// Notes are stored as "N shot(s) · rest" — split that for display.
+function parseNotes(notes: string | null): { shots: number | null; rest: string } {
+  if (!notes) return { shots: null, rest: "" };
+  const m = notes.match(/^\s*(\d+)\s*shots?\s*(?:·\s*(.*))?$/i);
+  if (!m) return { shots: null, rest: notes };
+  return { shots: Number(m[1]), rest: (m[2] ?? "").trim() };
 }

@@ -108,13 +108,44 @@ function ConfirmedPage() {
               <span className="capitalize">{statusLabel(order.status)}</span>
             </div>
           </div>
-          <div className="mt-6 rounded-2xl border border-border bg-card p-6 text-left">
-            <Row label="Name" value={order.customer_name} />
-            <Row label="Drink" value={`${order.drink} (${order.size})`} />
-            {order.notes && <Row label="Notes" value={order.notes} />}
-            <Row label="Status" value={<span className="capitalize">{order.status}</span>} />
-            <p className="mt-4 text-xs text-muted-foreground">Order #{id.slice(0, 8)}</p>
-          </div>
+          {(() => {
+            const { shots, rest } = parseNotes(order.notes);
+            const isTemp = order.size === "Iced" || order.size === "Hot";
+            return (
+              <div className="mt-6 rounded-2xl border border-border bg-card p-6 text-left">
+                <Row label="Name" value={order.customer_name} />
+                <Row label="Drink" value={order.drink} />
+                {isTemp ? (
+                  <Row
+                    label="Temperature"
+                    value={
+                      <span className="inline-flex items-center gap-1.5">
+                        <span aria-hidden>{order.size === "Iced" ? "🧊" : "☕"}</span>
+                        {order.size}
+                      </span>
+                    }
+                  />
+                ) : (
+                  <Row label="Size" value={order.size} />
+                )}
+                {shots != null && (
+                  <Row
+                    label="Espresso shots"
+                    value={
+                      <span className="inline-flex items-center gap-1 tabular-nums">
+                        {shots}
+                        <span className="text-muted-foreground">×</span>
+                        <span aria-hidden>{"●".repeat(Math.min(shots, 4))}</span>
+                      </span>
+                    }
+                  />
+                )}
+                {rest && <Row label="Notes" value={rest} />}
+                <Row label="Status" value={<span className="capitalize">{order.status}</span>} />
+                <p className="mt-4 text-xs text-muted-foreground">Order #{id.slice(0, 8)}</p>
+              </div>
+            );
+          })()}
         </>
       ) : (
         <p className="mt-8 text-muted-foreground">Order not found.</p>
@@ -162,4 +193,12 @@ function statusLabel(status: string) {
     case "cancelled": return "Cancelled";
     default: return status;
   }
+}
+
+// Notes are stored as "N shot(s) · rest" — split that for display.
+function parseNotes(notes: string | null): { shots: number | null; rest: string } {
+  if (!notes) return { shots: null, rest: "" };
+  const m = notes.match(/^\s*(\d+)\s*shots?\s*(?:·\s*(.*))?$/i);
+  if (!m) return { shots: null, rest: notes };
+  return { shots: Number(m[1]), rest: (m[2] ?? "").trim() };
 }
