@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { z } from "zod";
 import { CheckCircle2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { parseOrderNotes } from "@/lib/order-notes";
+import { decodeNotes } from "@/lib/options";
 
 export const Route = createFileRoute("/order/confirmed")({
   validateSearch: z.object({ id: z.string() }),
@@ -110,7 +110,7 @@ function ConfirmedPage() {
             </div>
           </div>
           {(() => {
-            const { shots, milk, rest } = parseOrderNotes(order.notes);
+            const { selections, freeText } = decodeNotes(order.notes);
             const isTemp = order.size === "Iced" || order.size === "Hot";
             return (
               <div className="mt-6 rounded-2xl border border-border bg-card p-6 text-left">
@@ -129,20 +129,10 @@ function ConfirmedPage() {
                 ) : (
                   <Row label="Size" value={order.size} />
                 )}
-                {shots != null && (
-                  <Row
-                    label="Espresso shots"
-                    value={
-                      <span className="inline-flex items-center gap-1 tabular-nums">
-                        {shots}
-                        <span className="text-muted-foreground">×</span>
-                        <span aria-hidden>{"●".repeat(Math.min(shots, 4))}</span>
-                      </span>
-                    }
-                  />
-                )}
-                {milk && <Row label="Milk" value={`${milk} milk`} />}
-                {rest && <Row label="Notes" value={rest} />}
+                {selections.map((s) => (
+                  <Row key={s.groupName} label={s.groupName} value={s.labels.join(", ")} />
+                ))}
+                {freeText && <Row label="Notes" value={freeText} />}
                 <Row label="Status" value={<span className="capitalize">{order.status}</span>} />
                 <p className="mt-4 text-xs text-muted-foreground">Order #{id.slice(0, 8)}</p>
               </div>
