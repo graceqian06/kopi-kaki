@@ -109,7 +109,7 @@ function OrderPage() {
   return (
     <main className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
       <h1 className="text-4xl font-semibold">Place your order</h1>
-      <p className="mt-2 text-muted-foreground">Pay at pickup. We'll text your name when it's ready.</p>
+      <p className="mt-2 text-muted-foreground">Pay at pickup. Check your order status in the Status Tab.</p>
 
       <form onSubmit={submit} className="mt-8 space-y-6 rounded-2xl border border-border bg-card p-6 sm:p-8">
         <Field label="Your Name">
