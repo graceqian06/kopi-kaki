@@ -21,10 +21,16 @@ function AuthPage() {
   const [busy, setBusy] = useState(false);
   const [otpStage, setOtpStage] = useState<"email" | "code">("email");
   const [otpCode, setOtpCode] = useState("");
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  // Snapshot whether the user already had a session at mount. Used to avoid
+  // auto-redirecting mid-flow if the session arrives DURING an OTP exchange
+  // (which would unmount the form before the code input appears).
+  const [hadSessionAtMount] = useState(() => false);
 
   const sendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
+    setErrorMsg(null);
     try {
       const { error } = await supabase.auth.signInWithOtp({
         email,
@@ -38,7 +44,9 @@ function AuthPage() {
       setOtpStage("code");
       toast.success("Code sent — check your email");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not send code");
+      const msg = err instanceof Error ? err.message : "Could not send code";
+      setErrorMsg(msg);
+      toast.error(msg);
     } finally {
       setBusy(false);
     }
@@ -47,6 +55,7 @@ function AuthPage() {
   const verifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
+    setErrorMsg(null);
     try {
       const { error } = await supabase.auth.verifyOtp({
         email,
@@ -56,18 +65,34 @@ function AuthPage() {
       if (error) throw error;
       toast.success("Signed in");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Invalid code");
+      const msg = err instanceof Error ? err.message : "Invalid code";
+      setErrorMsg(msg);
+      toast.error(msg);
     } finally {
       setBusy(false);
     }
   };
 
   useEffect(() => {
-    if (!loading && session) {
-      // Send admins to admin shell, regular users home
+    // Only redirect if we already had a session when this page loaded.
+    // Otherwise the redirect would interrupt the OTP/sign-in flow before
+    // the code input has a chance to render.
+    if (!loading && session && hadSessionAtMount) {
       navigate({ to: isAdmin ? "/admin" : "/" });
     }
-  }, [loading, session, isAdmin, navigate]);
+  }, [loading, session, isAdmin, navigate, hadSessionAtMount]);
+
+  // After a successful OTP verification (session arrives mid-flow), redirect.
+  useEffect(() => {
+    if (!loading && session && otpStage === "code" && !busy) {
+      navigate({ to: isAdmin ? "/admin" : "/" });
+    }
+    // Also redirect on successful password sign-in
+    if (!loading && session && (mode === "signin" || mode === "signup") && !busy) {
+      navigate({ to: isAdmin ? "/admin" : "/" });
+    }
+  }, [session, isAdmin, loading, otpStage, mode, busy, navigate]);
+
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
