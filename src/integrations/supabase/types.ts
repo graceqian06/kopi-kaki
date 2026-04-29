@@ -193,6 +193,7 @@ export type Database = {
           drink: string
           id: string
           notes: string | null
+          owner_token: string
           preparing_at: string | null
           queue_number: number | null
           ready_at: string | null
@@ -210,6 +211,7 @@ export type Database = {
           drink: string
           id?: string
           notes?: string | null
+          owner_token?: string
           preparing_at?: string | null
           queue_number?: number | null
           ready_at?: string | null
@@ -227,6 +229,7 @@ export type Database = {
           drink?: string
           id?: string
           notes?: string | null
+          owner_token?: string
           preparing_at?: string | null
           queue_number?: number | null
           ready_at?: string | null
