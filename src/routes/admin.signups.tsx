@@ -261,10 +261,12 @@ function SignupsPage() {
                   const used = counts.get(s.id) ?? 0;
                   const full = used >= s.max_capacity;
                   return (
-                    <div key={s.id} className="rounded-2xl border border-border bg-card p-4">
-                      <div className="font-medium">{s.label.replace(/^Monday\s*/, "")}</div>
-                      <div className={`mt-2 text-sm font-medium ${full ? "text-destructive" : "text-primary"}`}>
-                        {used} / {s.max_capacity} confirmed
+                    <div key={s.id} className="rounded-2xl border border-border bg-card p-3 sm:p-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="font-medium">{s.label.replace(/^Monday\s*/, "")}</div>
+                        <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${full ? "bg-destructive/15 text-destructive" : "bg-primary/15 text-primary"}`}>
+                          {used}/{s.max_capacity}
+                        </span>
                       </div>
                       <label className="mt-3 block text-xs font-medium uppercase tracking-wider text-muted-foreground">Max capacity</label>
                       <input
@@ -279,7 +281,7 @@ function SignupsPage() {
                         }}
                         className="mt-1 w-full rounded-lg border border-input bg-background px-3 py-1.5 text-sm"
                       />
-                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <div className="mt-3 flex items-center gap-2">
                         <button
                           onClick={() => togglePublished(s)}
                           className={`flex-1 rounded-full px-3 py-1.5 text-xs font-medium ${s.published ? "bg-primary text-primary-foreground" : "border border-border hover:bg-secondary"}`}
@@ -347,29 +349,34 @@ function SignupsPage() {
           <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center text-muted-foreground">No signups match these filters.</div>
         )}
         {filteredSignups.map((s) => (
-          <div key={s.id} className="flex flex-wrap items-center gap-4 rounded-2xl border border-border bg-card p-4">
-            <div className="flex-1 min-w-[200px]">
-              <div className="font-medium">
-                {s.name} <span className="text-muted-foreground">— {s.telegram_handle}</span>
-                {s.admin_override && <span className="ml-2 rounded-full bg-accent/30 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider">override</span>}
+          <div key={s.id} className="rounded-2xl border border-border bg-card p-4">
+            <div className="flex flex-wrap items-start gap-3">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
+                  <span className="break-words">{s.name}</span>
+                  <span className="break-all text-sm text-muted-foreground">{s.telegram_handle}</span>
+                  {s.admin_override && <span className="rounded-full bg-accent/30 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider">override</span>}
+                </div>
+                <div className="mt-0.5 text-sm text-muted-foreground">{s.sessions?.label} · {s.sessions?.session_date}</div>
+                <div className="mt-1 text-xs text-muted-foreground">{new Date(s.created_at).toLocaleString()}</div>
               </div>
-              <div className="mt-0.5 text-sm text-muted-foreground">{s.sessions?.label} · {s.sessions?.session_date}</div>
-              <div className="mt-1 text-xs text-muted-foreground">{new Date(s.created_at).toLocaleString()}</div>
+              <StatusBadge status={s.status} />
             </div>
-            <StatusBadge status={s.status} />
-            {s.status !== "accepted" && (
-              <button onClick={() => update(s.id, "accepted")} className="rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90">
-                Confirm
+            <div className="mt-3 flex items-center gap-2">
+              {s.status !== "accepted" && (
+                <button onClick={() => update(s.id, "accepted")} className="flex-1 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 sm:flex-none">
+                  Confirm
+                </button>
+              )}
+              {s.status !== "rejected" && (
+                <button onClick={() => update(s.id, "rejected")} className="flex-1 rounded-full border border-border px-4 py-2 text-sm font-medium hover:bg-secondary sm:flex-none">
+                  Reject
+                </button>
+              )}
+              <button onClick={() => setMoving(s)} className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border px-3 py-2 text-sm hover:bg-secondary" title="Move to another session" aria-label="Move to another session">
+                <ArrowRightLeft className="h-4 w-4" />
               </button>
-            )}
-            {s.status !== "rejected" && (
-              <button onClick={() => update(s.id, "rejected")} className="rounded-full border border-border px-4 py-2 text-sm font-medium hover:bg-secondary">
-                Reject
-              </button>
-            )}
-            <button onClick={() => setMoving(s)} className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-2 text-sm hover:bg-secondary" title="Move to another session">
-              <ArrowRightLeft className="h-4 w-4" />
-            </button>
+            </div>
           </div>
         ))}
       </div>
