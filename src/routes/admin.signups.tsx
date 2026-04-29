@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Plus, ArrowRightLeft, X } from "lucide-react";
+import { Plus, ArrowRightLeft, X, Lock, Unlock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/admin/signups")({
@@ -16,6 +16,7 @@ type Session = {
   week_number: number;
   max_capacity: number;
   published: boolean;
+  signups_locked: boolean;
   special_drink: string;
 };
 type Signup = {
@@ -128,16 +129,21 @@ function SignupsPage() {
     load();
   };
 
-  // Update fields shared across the whole week (week_number, special_drink) on all 3 slots
+  // Update fields shared across the whole week (week_number, special_drink, signups_locked) on all 3 slots
   const updateWeekField = async (
     weekSessions: Session[],
-    patch: Partial<Pick<Session, "week_number" | "special_drink">>
+    patch: Partial<Pick<Session, "week_number" | "special_drink" | "signups_locked">>
   ) => {
     const ids = weekSessions.map((s) => s.id);
     const { error } = await supabase.from("sessions").update(patch).in("id", ids);
     if (error) { toast.error(error.message); return; }
     toast.success("Updated");
     load();
+  };
+
+  const toggleWeekLock = async (weekSessions: Session[]) => {
+    const anyLocked = weekSessions.some((s) => s.signups_locked);
+    await updateWeekField(weekSessions, { signups_locked: !anyLocked });
   };
 
   // Group sessions by week for display, sorting within each week by label so 8 PM comes before 9 PM
@@ -195,6 +201,7 @@ function SignupsPage() {
         )}
         {sessionWeeks.map((wk) => {
           const allPublished = wk.sessions.every((s) => s.published);
+          const weekLocked = wk.sessions.some((s) => s.signups_locked);
           const special = wk.sessions[0]?.special_drink ?? "";
           return (
             <section key={`${wk.year}-${wk.week}-${wk.date}`}>
@@ -217,9 +224,23 @@ function SignupsPage() {
                       · {new Date(wk.date).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}
                     </span>
                   </div>
-                  <span className={`rounded-full px-3 py-1 text-xs font-medium ${allPublished ? "bg-primary/15 text-primary" : "bg-secondary text-secondary-foreground"}`}>
-                    {allPublished ? "Published" : "Draft"}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => toggleWeekLock(wk.sessions)}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                        weekLocked
+                          ? "bg-destructive/15 text-destructive hover:bg-destructive/25"
+                          : "border border-border hover:bg-secondary"
+                      }`}
+                      title={weekLocked ? "Unlock signups so users can unpoll again" : "Lock signups — users won't be able to unpoll"}
+                    >
+                      {weekLocked ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
+                      {weekLocked ? "Locked" : "Lock signups"}
+                    </button>
+                    <span className={`rounded-full px-3 py-1 text-xs font-medium ${allPublished ? "bg-primary/15 text-primary" : "bg-secondary text-secondary-foreground"}`}>
+                      {allPublished ? "Published" : "Draft"}
+                    </span>
+                  </div>
                 </div>
                 <label className="mt-3 block text-xs font-medium uppercase tracking-wider text-muted-foreground">
                   This week's special drink
