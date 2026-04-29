@@ -162,22 +162,23 @@ function SessionsPage() {
       toast.error("You already requested this session.");
       return;
     }
-    const { data, error } = await supabase.from("session_signups").insert({
-      session_id: session.id,
-      name: parsed.data.name,
-      telegram_handle: parsed.data.telegram_handle,
-    }).select("id, owner_token").single();
+    const { data, error } = await supabase.rpc("create_session_signup", {
+      _session_id: session.id,
+      _name: parsed.data.name,
+      _telegram_handle: parsed.data.telegram_handle,
+    });
     if (error) {
-      if (error.code === "23505") {
-        toast.error("You already have a request for this session.");
-      } else if (error.message?.includes("already signed up for another slot")) {
+      if (error.message?.includes("already signed up for another slot")) {
         toast.error("You've already signed up for another slot this week.");
+      } else if (error.code === "23505") {
+        toast.error("You already have a request for this session.");
       } else {
         toast.error(error.message || "Could not sign up.");
       }
       return;
     }
-    if (data?.id && data?.owner_token) saveToken(data.id, data.owner_token);
+    const row = Array.isArray(data) ? data[0] : data;
+    if (row?.id && row?.owner_token) saveToken(row.id, row.owner_token);
     toast.success("Signup submitted!");
     loadPublic(); loadMine();
   };
