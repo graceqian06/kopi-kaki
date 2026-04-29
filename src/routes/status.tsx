@@ -141,6 +141,14 @@ function StatusPage() {
   );
 }
 
+// Notes are stored as "N shot(s) · rest" — split that for display.
+function parseNotes(notes: string | null): { shots: number | null; rest: string } {
+  if (!notes) return { shots: null, rest: "" };
+  const m = notes.match(/^\s*(\d+)\s*shots?\s*(?:·\s*(.*))?$/i);
+  if (!m) return { shots: null, rest: notes };
+  return { shots: Number(m[1]), rest: (m[2] ?? "").trim() };
+}
+
 function OrderCard({ order, onChanged }: { order: Order; onChanged: () => void }) {
   const cancelled = order.status === "cancelled";
   const stepIndex = cancelled ? -1 : STATUS_STEPS.indexOf(order.status as (typeof STATUS_STEPS)[number]);
@@ -265,11 +273,3 @@ function OrderCard({ order, onChanged }: { order: Order; onChanged: () => void }
   );
 }
 
-
-// Notes are stored as "N shot(s) · rest" — split that for display.
-function parseNotes(notes: string | null): { shots: number | null; rest: string } {
-  if (!notes) return { shots: null, rest: "" };
-  const m = notes.match(/^\s*(\d+)\s*shots?\s*(?:·\s*(.*))?$/i);
-  if (!m) return { shots: null, rest: notes };
-  return { shots: Number(m[1]), rest: (m[2] ?? "").trim() };
-}
