@@ -24,8 +24,16 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "RC4 Coffee Academy — Coffee & Sessions" },
-      { name: "description", content: "Order coffee and reserve a seat at our weekly tasting sessions." },
+      { title: "RC4 Coffee Academy" },
+      { name: "description", content: "RC4 COFFEE ACADEMY OWN WEBSITE FIREEEE" },
+      { property: "og:title", content: "RC4 Coffee Academy" },
+      { name: "twitter:title", content: "RC4 Coffee Academy" },
+      { property: "og:description", content: "RC4 COFFEE ACADEMY OWN WEBSITE FIREEEE" },
+      { name: "twitter:description", content: "RC4 COFFEE ACADEMY OWN WEBSITE FIREEEE" },
+      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/6118ed6b-93f9-45bf-94fc-44f8e2cef3a2/id-preview-f9b82466--77be62f7-48bb-4400-abb9-b49190f5700f.lovable.app-1777451164026.png" },
+      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/6118ed6b-93f9-45bf-94fc-44f8e2cef3a2/id-preview-f9b82466--77be62f7-48bb-4400-abb9-b49190f5700f.lovable.app-1777451164026.png" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { property: "og:type", content: "website" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
