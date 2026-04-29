@@ -227,7 +227,7 @@ function SessionsPage() {
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="e.g. Des"
+          placeholder="Your name"
           maxLength={80}
           className="rounded-lg border border-input bg-background px-4 py-2.5 outline-none ring-ring/30 focus:ring-2"
         />
