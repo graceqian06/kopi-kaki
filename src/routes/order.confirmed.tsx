@@ -45,21 +45,20 @@ function ConfirmedPage() {
       )
       .subscribe();
 
-    // Safety net: poll briefly in case realtime hasn't connected yet
-    let attempts = 0;
+    // Auto-retry every 2s until queue_number is present (no manual refresh needed)
     const interval = setInterval(async () => {
-      attempts++;
-      if (cancelled || attempts > 8) return clearInterval(interval);
+      if (cancelled) return clearInterval(interval);
       const { data } = await supabase
         .from("orders")
         .select("customer_name,drink,size,notes,status,queue_number")
         .eq("id", id)
         .maybeSingle();
+      if (cancelled) return;
       if (data) {
         setOrder(data as Order);
         if (data.queue_number != null) clearInterval(interval);
       }
-    }, 800);
+    }, 2000);
 
     return () => {
       cancelled = true;
