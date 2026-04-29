@@ -127,7 +127,11 @@ function SessionsPage() {
     try { localStorage.setItem(TOKENS_KEY, JSON.stringify(tokens)); } catch {}
   };
 
-  const unpoll = async (signupId: string) => {
+  const unpoll = async (signupId: string, sessionLocked: boolean) => {
+    if (sessionLocked) {
+      toast.error("Signups are locked for this session — message an admin if you need to drop out.");
+      return;
+    }
     const tokens = readTokens();
     const token = tokens[signupId];
     if (!token) {
@@ -248,7 +252,7 @@ function SessionsPage() {
                       </span>
                     ) : (
                       <button
-                        onClick={() => unpoll(sg.id)}
+                        onClick={() => unpoll(sg.id, sessLocked)}
                         className="rounded-full border border-border px-2.5 py-0.5 text-xs font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive hover:border-destructive/40 transition-colors"
                       >
                         Unpoll
