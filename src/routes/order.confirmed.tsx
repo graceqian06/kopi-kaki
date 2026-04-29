@@ -19,33 +19,56 @@ function ConfirmedPage() {
 
   useEffect(() => {
     let cancelled = false;
-    let attempts = 0;
-    const maxAttempts = 10;
 
-    const poll = async () => {
-      while (!cancelled && attempts < maxAttempts) {
-        attempts++;
-        const { data } = await supabase
-          .from("orders")
-          .select("customer_name,drink,size,notes,status,queue_number")
-          .eq("id", id)
-          .maybeSingle();
-        if (cancelled) return;
-        if (data) {
-          setOrder(data as Order);
-          if (data.queue_number != null) {
-            setLoading(false);
-            return;
-          }
-        }
-        await new Promise((r) => setTimeout(r, 800));
-      }
-      if (!cancelled) setLoading(false);
+    const fetchOrder = async () => {
+      const { data } = await supabase
+        .from("orders")
+        .select("customer_name,drink,size,notes,status,queue_number")
+        .eq("id", id)
+        .maybeSingle();
+      if (cancelled) return;
+      if (data) setOrder(data as Order);
+      setLoading(false);
     };
 
-    poll();
-    return () => { cancelled = true; };
+    fetchOrder();
+
+    // Realtime: receipt # appears the instant the DB trigger writes it
+    const channel = supabase
+      .channel(`order-confirmed-${id}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "orders", filter: `id=eq.${id}` },
+        (payload) => {
+          if (payload.new) setOrder(payload.new as Order);
+        }
+      )
+      .subscribe();
+
+    // Safety net: poll briefly in case realtime hasn't connected yet
+    let attempts = 0;
+    const interval = setInterval(async () => {
+      attempts++;
+      if (cancelled || attempts > 8) return clearInterval(interval);
+      const { data } = await supabase
+        .from("orders")
+        .select("customer_name,drink,size,notes,status,queue_number")
+        .eq("id", id)
+        .maybeSingle();
+      if (data) {
+        setOrder(data as Order);
+        if (data.queue_number != null) clearInterval(interval);
+      }
+    }, 800);
+
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+      supabase.removeChannel(channel);
+    };
   }, [id]);
+
+  const hasNumber = order?.queue_number != null;
 
   return (
     <main className="mx-auto max-w-xl px-4 py-16 text-center sm:px-6">
@@ -55,15 +78,27 @@ function ConfirmedPage() {
       <h1 className="text-4xl font-semibold">Order sent</h1>
       <p className="mt-2 text-muted-foreground">Show this number at the counter when you collect.</p>
 
-      {loading ? (
-        <div className="mt-8 h-32 animate-pulse rounded-2xl bg-muted" />
+      {loading && !order ? (
+        <div className="mt-8 h-40 animate-pulse rounded-3xl bg-muted" />
       ) : order ? (
         <>
-          <div className="mt-8 rounded-3xl border border-border bg-card p-8">
-            <div className="text-xs font-medium uppercase tracking-widest text-muted-foreground">Your queue number</div>
-            <div className="mt-2 font-display text-7xl font-semibold text-primary tabular-nums">
-              {order.queue_number ?? "—"}
+          <div className="mt-8 rounded-3xl border-2 border-primary/20 bg-gradient-to-br from-card to-secondary/30 p-10 shadow-lg">
+            <div className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
+              Receipt #
             </div>
+            <div
+              key={order.queue_number ?? "pending"}
+              className={`mt-3 font-display font-semibold tabular-nums ${
+                hasNumber
+                  ? "animate-in fade-in zoom-in-50 duration-500 text-8xl text-primary"
+                  : "text-5xl text-muted-foreground/50"
+              }`}
+            >
+              {hasNumber ? `#${order.queue_number}` : "…"}
+            </div>
+            {!hasNumber && (
+              <p className="mt-3 text-xs text-muted-foreground">Assigning your receipt number…</p>
+            )}
           </div>
           <div className="mt-6 rounded-2xl border border-border bg-card p-6 text-left">
             <Row label="Name" value={order.customer_name} />
@@ -76,6 +111,7 @@ function ConfirmedPage() {
       ) : (
         <p className="mt-8 text-muted-foreground">Order not found.</p>
       )}
+
 
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <Link to="/order/receipt" search={{ id }} className="rounded-full bg-primary px-6 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90">
